@@ -21,6 +21,10 @@ services:
       - ./caddy:/etc/caddy:ro
       - caddy_data:/data
       - caddy_config:/config
+    # Home Assistant runs on the host network (see below), not on
+    # network_landockernet, so Caddy reaches it through the host gateway.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
 
   db_recipes:
     container_name: con_db_recipes
@@ -158,6 +162,38 @@ services:
       interval: 120s
       timeout: 10s
       start_period: 10s
+
+  # Home Assistant (docs/home-assistant.md): the smart-home hub Kinboard reads
+  # (Settings -> Home Assistant). Host networking is required, not a shortcut:
+  # mDNS/SSDP discovery doesn't cross a Docker bridge, and Sonos pushes state
+  # back to HA on TCP 1400. So this is NOT on network_landockernet and its UI
+  # port 8123 is open on the LAN - the second exception (after Kinboard's
+  # loopback ports) to "only Caddy publishes a port". Caddy fronts it as
+  # home.local via host.docker.internal. Config dir is gitignored runtime
+  # except the tracked homeassistant/configuration.yaml (`make ha-init` before
+  # the first `make up`). No env.d file: device credentials live in HA's own
+  # encrypted storage and its encrypted backups.
+  homeassistant:
+    container_name: con_homeassistant
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
+    # image: ghcr.io/home-assistant/home-assistant@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae  # current image
+    restart: unless-stopped
+    network_mode: host
+    mem_limit: 1g
+    mem_reservation: 256m
+    # HA can need more than Docker's default 10 s to close its database cleanly.
+    stop_grace_period: 2m
+    environment:
+      - TZ=America/New_York
+    volumes:
+      - ./homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8123/manifest.json"]
+      interval: 120s
+      timeout: 10s
+      start_period: 120s
 
 volumes:
   staticfiles:
