@@ -49,8 +49,8 @@ services:
   # previous image.
   web_recipes:
     container_name: con_web_recipes
-    image: vabene1111/recipes:2.7.8
-    # image: vabene1111/recipes@sha256:2e759dd1478a2ed119ee474e28522079fb1cfa50b3fd25cba89f6b9a67abad72  # current image (2.6.15; rollback needs backups/recipes-20261126-061600.dump restored --live)
+    image: vabene1111/recipes:2.7.10
+    # image: vabene1111/recipes@sha256:93dbc69a4a6843ea8637cb0e827835687a5b4b79b652074e8eb207efedc9c5a0  # current image (2.7.8; rollback may need backups/recipes-20261220-144754.dump restored --live)
     # pre-2.x rollback (needs the matching pre-upgrade DB dump restored, see docs/backup-restore.md):
     # image: vabene1111/recipes@sha256:e61e3280ed3fb15566230628d82cdbe9bcb68d62cac4500fda431ca8afd045a8  # 1.5.33
     restart: unless-stopped
@@ -74,8 +74,8 @@ services:
   # file; apply changes with `make smokeping-targets`.
   smokeping:
     container_name: con_smokeping
-    image: lscr.io/linuxserver/smokeping:2.9.0-r0-ls192
-    # image: lscr.io/linuxserver/smokeping@sha256:52ab5b6bb2cbe03e775f970ac110300964d4069917820fccdfd6db80dd5ac143  # current image
+    image: lscr.io/linuxserver/smokeping:2.9.0-r0-ls195
+    # image: lscr.io/linuxserver/smokeping@sha256:6d558c921bb622b4522e5e8aadde452efe3c764acf756208c3a25adc9f2ad369  # current image
     restart: unless-stopped
     mem_limit: 128m
     mem_reservation: 32m
@@ -92,8 +92,8 @@ services:
   # env.d/speedtest.env (gitignored; copy from speedtest.env.example).
   speedtest:
     container_name: con_speedtest
-    image: lscr.io/linuxserver/speedtest-tracker:v1.15.1-ls183
-    # image: lscr.io/linuxserver/speedtest-tracker@sha256:1eeed2307699c083407bd4c1eb86f14d5179f9e1cd960f57d4cbab6f1f8b8a42  # current image
+    image: lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls189
+    # image: lscr.io/linuxserver/speedtest-tracker@sha256:132d35a355474be17822e2ff3df4866407187ca978a768935fea06f52ae24493  # current image
     restart: unless-stopped
     mem_limit: 256m
     mem_reservation: 64m
