@@ -11,7 +11,7 @@ KIOSK_HOST ?= kiosk@kitchen-kiosk.local
 
 .DEFAULT_GOAL := help
 .PHONY: help up down restart pull update ps logs caddy-reload \
-        smokeping-targets beszel-key \
+        smokeping-targets beszel-key ha-init ha-check \
         mdns-install mdns-restart mdns-status \
         backup-db backup-cloud backup-list backup-prune backup-install backup-status \
         restore-test restore-test-clean dev-setup \
@@ -54,6 +54,15 @@ smokeping-targets: ## Apply tracked smokeping/Targets to the prober and restart 
 beszel-key: ## Print the Beszel hub's public key (paste into env.d/beszel.env as KEY=)
 	@test -f beszel/data/id_ed25519 || { echo "beszel/data/id_ed25519 not found - run 'make up' first so the hub generates its key"; exit 1; }
 	@sudo ssh-keygen -y -f beszel/data/id_ed25519
+
+ha-init: ## Create Home Assistant's gitignored include files (once, before the first make up)
+	@mkdir -p homeassistant/themes
+	@test -f homeassistant/automations.yaml || echo '[]' > homeassistant/automations.yaml
+	@touch homeassistant/scripts.yaml homeassistant/scenes.yaml
+	@echo "homeassistant/ ready; now make up"
+
+ha-check: ## Validate homeassistant/configuration.yaml (run before restarting HA after an edit)
+	$(COMPOSE) exec homeassistant python -m homeassistant --script check_config -c /config
 
 mdns-install: ## Install + enable the mDNS alias service (one-time, sudo)
 	sed 's|^ExecStart=.*|ExecStart=$(CURDIR)/mdns-aliases/mdns-aliases.sh|' \

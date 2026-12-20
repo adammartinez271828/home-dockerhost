@@ -36,6 +36,15 @@ http://beszel.local {
 # a separate compose project (kinboard/upstream) joined to network_landockernet
 # by kinboard/docker-compose.override.yml. Caddy flushes text/event-stream
 # immediately, so live updates need no extra directive.
+# Home Assistant runs with host networking (mDNS discovery, Sonos callbacks),
+# so it is not on network_landockernet; reach it via the host gateway (see
+# extra_hosts on caddy in docker-compose.yml). HA trusts this hop through
+# http.trusted_proxies in homeassistant/configuration.yaml. Websockets need
+# no extra directive.
+http://home.local {
+	reverse_proxy host.docker.internal:8123
+}
+
 http://kinboard.local {
 	reverse_proxy kinboard-webapp:3000
 }

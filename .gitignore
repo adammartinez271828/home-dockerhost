@@ -20,5 +20,9 @@ speedtest/config
 # Beszel runtime state (hub SQLite + keys, agent fingerprints)
 beszel/data
 beszel/agent-data
+# Home Assistant runtime state (.storage, database, backups, secrets.yaml,
+# UI-made automations). Only configuration.yaml is tracked.
+homeassistant/*
+!homeassistant/configuration.yaml
 # python bytecode (from the add-recipe skill)
 __pycache__/

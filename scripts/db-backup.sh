@@ -18,6 +18,11 @@
 # and `rclone copy`s its storage dir to storage-kinboard/. A missing Kinboard
 # container only logs a warning; the Tandoor backup is never held hostage.
 #
+# Home Assistant (docs/home-assistant.md) makes its own backups (encrypted,
+# scheduled in its UI) into homeassistant/backups/; --upload `rclone copy`s
+# them to homeassistant/ on the remote and thins that folder by the same
+# BACKUP_KEEP_DAYS. Turn off with BACKUP_HOMEASSISTANT=0.
+#
 # Dumps are pg_dump "custom" format (-Fc): compressed, restorable with
 # pg_restore into any Postgres >= the dump's version, and convertible to plain
 # SQL with `pg_restore -f -`. The dump is a consistent snapshot; nothing needs
@@ -59,6 +64,8 @@ KB_CONTAINER=${KB_CONTAINER:-kinboard-db}
 KB_ENV_FILE=${KB_ENV_FILE:-kinboard/upstream/webapp/docker/.env}
 KB_STORAGE_DIR=$(env_get "$BACKUP_ENV_FILE" BACKUP_KINBOARD_STORAGE_DIR \
 	"$(env_get "$KB_ENV_FILE" DATA_DIR '')/storage")
+DO_HA=$(env_get "$BACKUP_ENV_FILE" BACKUP_HOMEASSISTANT 1)
+HA_BACKUP_DIR=${HA_BACKUP_DIR:-homeassistant/backups}
 
 # Report the outcome to the (optional) healthcheck URL, whatever happens.
 finish() {
@@ -179,6 +186,19 @@ if [ "$DO_MEDIA" = 1 ]; then
 	fi
 fi
 
+# Home Assistant: its backups are already encrypted .tar files (key held by
+# the user), so they go up as-is. `copy`, so a bad day never deletes remote ones.
+ha_copied=0
+if [ "$DO_HA" = 1 ]; then
+	if [ -n "$(find "$HA_BACKUP_DIR" -maxdepth 1 -name '*.tar' 2>/dev/null | head -n1)" ]; then
+		log "copying $HA_BACKUP_DIR/*.tar"
+		rclone copy --include '*.tar' "$HA_BACKUP_DIR" "$(rpath homeassistant)"
+		ha_copied=1
+	else
+		log "no Home Assistant backups in $HA_BACKUP_DIR; skipping"
+	fi
+fi
+
 if [ "$DO_ENV" = 1 ]; then
 	log "copying env.d/ (contains secrets; BACKUP_ENV=1 opted in)"
 	rclone copy env.d "$(rpath env.d)"
@@ -189,6 +209,11 @@ log "pruning remote: daily > ${KEEP_DAYS}d, monthly > ${KEEP_MONTHLY_DAYS}d"
 rclone delete --min-age "${KEEP_DAYS}d" "$(rpath db/daily)"
 rclone delete --min-age "${KEEP_MONTHLY_DAYS}d" "$(rpath db/monthly)"
 log "remote now holds $(rclone lsf "$(rpath db/daily)" | wc -l) daily, $(rclone lsf "$(rpath db/monthly)" | wc -l) monthly dumps"
+# Home Assistant's folder is only thinned on a run that just copied backups up.
+if [ "$ha_copied" = 1 ]; then
+	rclone delete --min-age "${KEEP_DAYS}d" "$(rpath homeassistant)"
+	log "remote now holds $(rclone lsf "$(rpath homeassistant)" | wc -l) Home Assistant backups"
+fi
 # Kinboard's folder is only thinned on a run that just verified a new kinboard upload.
 if [ -n "$kb_name" ]; then
 	rclone delete --min-age "${KEEP_DAYS}d" "$(rpath db/kinboard)"
