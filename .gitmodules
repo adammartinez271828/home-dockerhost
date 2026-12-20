@@ -1,5 +1,5 @@
 [submodule "kinboard/upstream"]
 	path = kinboard/upstream
-	url = https://github.com/svenger87/kinboard.git
+	url = https://github.com/svenger87/tiedenwerk.git
 	ignore = dirty
 	shallow = true

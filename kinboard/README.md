@@ -10,7 +10,7 @@ the app, so the checkout and the image tag must move together.
 
 What this directory holds:
 
-- `upstream/` — the submodule (upstream repo at tag `v1.17.0`). Do not edit
+- `upstream/` — the submodule (upstream repo at tag `v1.51.0`; renamed Tiedenwerk upstream at 1.50). Do not edit
   files in it; `setup.sh` rewrites `diun/diun.yml` in place (and, before 1.15,
   `kong.yml`), which is why `.gitmodules` sets `ignore = dirty`.
 - `docker-compose.override.yml` — host override, **copied** into
@@ -96,6 +96,23 @@ restore the pre-upgrade dump if a migration already ran.
 
 On the Pi after any `git pull` that moved the submodule pointer:
 `git submodule update --init`.
+
+## History: 1.17.0 → 1.51.0 (renamed Tiedenwerk), 2026-12-20
+
+Upstream renamed the project **Tiedenwerk** at 1.50.0 (the jump from 1.17 is
+deliberate; there was no stable 1.18 to 1.49) and moved to
+`github.com/svenger87/tiedenwerk` (`.gitmodules` follows; the old URL redirects).
+The image is now `ghcr.io/svenger87/tiedenwerk:${TIEDENWERK_TAG:-${KINBOARD_TAG}}`.
+This install needed no change beyond the tag: it keeps the `kinboard-*`
+containers, `PROJECT_NAME=kinboard`, `KINBOARD_TAG`, the override and Caddy
+route. Ten migrations (094-107) ran on start, including a schema rename
+(`kinboard` -> `tiedenwerk`, old names kept as views) and a security change that
+hides device identifiers and Google tokens from other devices. Palette resets to
+Tiedenwerk's own (Settings -> Design -> Neutral tone brings Sand back); licence
+is AGPL-3.0 from 1.50. Rollback to 1.17.0: re-checkout the old submodule commit
+and tag; migrations are additive so it should run on the new schema, but
+Settings -> Devices may not load there, so keep the pre-upgrade dump
+(`backups/kinboard-20261220-144754.dump`, also on the cloud remote) handy.
 
 ## History: 1.13.0 → 1.17.0 (Kong retired), 2026-11-26
 
