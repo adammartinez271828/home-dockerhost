@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy the kiosk unit to kitchen-kiosk over ssh (run from the desktop; the
 # kiosk holds no clone of this repo). Idempotent: `install` overwrites the
-# wrapper, screen script, Wi-Fi watchdog, nightly-restart timer + stale-Chromium hook, crash watcher, units, PAM file,
+# wrapper, page-zoom script, screen script, Wi-Fi watchdog, nightly-restart timer + stale-Chromium hook, crash watcher, units, PAM file,
 # logrotate + apt drop-ins and Chromium policy;
 # /etc/default/kinboard-kiosk is created only if
 # absent so local tuning survives (missing KIOSK_SCREEN_*/KIOSK_NET_* knobs are appended). It also pins the HDMI connector
@@ -25,7 +25,7 @@ for arg in "$@"; do
 done
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for f in kinboard-kiosk kinboard-kiosk-screen kinboard-kiosk-screen.service kinboard-kiosk-screen.timer \
+for f in kinboard-kiosk kinboard-kiosk-zoom kinboard-kiosk-screen kinboard-kiosk-screen.service kinboard-kiosk-screen.timer \
 	kinboard-kiosk-net kinboard-kiosk-net.service kinboard-kiosk-net.timer \
 	kinboard-kiosk-restart.service kinboard-kiosk-restart.timer kinboard-kiosk-stale-chromium \
 	kinboard-kiosk-crash kinboard-kiosk-crash.path kinboard-kiosk-crash.service \
@@ -41,7 +41,7 @@ tmp="$(ssh "${ssh_opts[@]}" "$KIOSK_HOST" 'mktemp -d /tmp/kinboard-kiosk.XXXXXX'
 trap 'ssh "${ssh_opts[@]}" "$KIOSK_HOST" "rm -rf \"$tmp\"" || true' EXIT
 
 echo "==> copying files to $KIOSK_HOST:$tmp"
-scp -q "${ssh_opts[@]}" "$here/kinboard-kiosk" "$here/kinboard-kiosk-screen" \
+scp -q "${ssh_opts[@]}" "$here/kinboard-kiosk" "$here/kinboard-kiosk-zoom" "$here/kinboard-kiosk-screen" \
 	"$here/kinboard-kiosk-screen.service" "$here/kinboard-kiosk-screen.timer" "$here/cage@.service" \
 	"$here/kinboard-kiosk-net" "$here/kinboard-kiosk-net.service" "$here/kinboard-kiosk-net.timer" \
 	"$here/kinboard-kiosk-restart.service" "$here/kinboard-kiosk-restart.timer" "$here/kinboard-kiosk-stale-chromium" \
@@ -53,6 +53,7 @@ echo "==> installing (sudo on the kiosk)"
 # shellcheck disable=SC2029  # $tmp/$UNIT/$restart are meant to expand here
 ssh "${ssh_opts[@]}" "$KIOSK_HOST" "set -eu; t='$tmp'; u='$UNIT'; r='$restart'
 	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk\" /usr/local/bin/kinboard-kiosk
+	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk-zoom\" /usr/local/bin/kinboard-kiosk-zoom
 	sudo -n install -m 644 -o root -g root \"\$t/cage@.service\" /etc/systemd/system/cage@.service
 	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk-screen\" /usr/local/bin/kinboard-kiosk-screen
 	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-screen.service\" /etc/systemd/system/kinboard-kiosk-screen.service
@@ -79,6 +80,8 @@ ssh "${ssh_opts[@]}" "$KIOSK_HOST" "set -eu; t='$tmp'; u='$UNIT'; r='$restart'
 		echo 'created /etc/default/kinboard-kiosk from the example'
 	else
 		echo 'kept existing /etc/default/kinboard-kiosk'
+		# Not appended: it only makes sense together with KIOSK_MODE and KIOSK_SCALE.
+		grep -q '^KIOSK_ZOOM=' /etc/default/kinboard-kiosk || echo 'WARNING: no KIOSK_ZOOM in it, so page zoom is 100%; for 1080p see *1080p and page zoom* in kiosk/README.md'
 		if ! grep -q '^#*KIOSK_SCREEN_OFF=' /etc/default/kinboard-kiosk; then
 			sed -n '/^# Nightly screen-off window/,\$p' \"\$t/kinboard-kiosk.defaults.example\" | sudo -n tee -a /etc/default/kinboard-kiosk >/dev/null
 			echo 'appended KIOSK_SCREEN_OFF/ON defaults to /etc/default/kinboard-kiosk'

@@ -8,10 +8,12 @@ OUTPUT="${KIOSK_OUTPUT:-HDMI-A-1}"
 TRANSFORM="${KIOSK_TRANSFORM:-90}"
 SCALE="${KIOSK_SCALE:-3}"
 URL="${KIOSK_URL:-http://kinboard.local/}"
-# UI scale is applied as the compositor's output scale, not with Chromium's
-# --force-device-scale-factor: on Ozone/Wayland the latter makes Chromium tag
-# a logical-size buffer with that scale, so the window is drawn at 1/N size.
-# Keep it an integer (3 at 4K, chosen on the wall 2026-09-06): Cage 0.2 has no fractional-scale protocol.
+# UI size = integer output scale (here) x Chromium page zoom (KIOSK_ZOOM, set
+# below). The kitchen runs 1080p at scale 1 and 150%. A fractional output scale
+# and Chromium's --force-device-scale-factor both need fractional-scale-v1,
+# which Cage lacks (still true in 0.3.1, retested 2026-12-22): Chromium rounds
+# 1.5 up to 2, and the flag draws a shrunken window. The fallbacks here are the
+# old native-4K setup: no mode, scale 3, zoom 100.
 if [ -n "${KIOSK_MODE:-}" ]; then
   wlr-randr --output "$OUTPUT" --mode "$KIOSK_MODE" --transform "$TRANSFORM" --scale "$SCALE" || true
 else
@@ -29,6 +31,9 @@ kinboard-kiosk-screen auto || true
 while ! kinboard-kiosk-screen status 2>/dev/null | grep -q ' enabled=yes '; do
   sleep 30
 done
+# Page zoom lives in the profile, which Chromium rewrites on exit, so set it on
+# every start; that also undoes a stray Ctrl +/- on the attached keyboard.
+kinboard-kiosk-zoom || true
 exec chromium \
   --kiosk --noerrdialogs --disable-infobars --no-first-run \
   --ozone-platform=wayland \
