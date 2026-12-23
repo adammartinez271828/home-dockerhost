@@ -21,9 +21,111 @@ Then `tandoor.py check` should print `OK: http://recipes.local (space: …)`.
 
 ## Workflow
 
-Several inputs, one pipeline: **get a `recipe_json` → preview → create**.
-Tandoor does the ingredient parsing (amount / unit / food / note) server-side, so never
-hand-build the nested `steps[].ingredients[]` structure — always go through `scrape`.
+**If the recipe is the user's own dish, follow "The user's own recipe" below from start to
+finish.** For a URL, copied text, photo or PDF, use sections 1 to 3.
+
+Either way it is one pipeline: **get a `recipe_json` → fix and structure it → preview → create**.
+Tandoor does the ingredient parsing (amount / unit / food / note) server-side, so start from
+`scrape` output rather than building `steps[].ingredients[]` from nothing, then correct it.
+
+## The user's own recipe
+
+For a dish the user describes in rough notes or their own words. Where this checklist differs
+from the sections below, the checklist wins.
+
+1. **Name:** `<Name>'s <Dish>` ("Adam's Taco Meat"). Names ending in s take a bare apostrophe:
+   "James' Miso Cod". Check for duplicates: `tandoor.py search "taco meat"`.
+2. **Write the JSON-LD** (format in section 1B) with every ingredient, including any used in the
+   method but not listed (often oil, salt or water); flag any you had to infer. Use full unit words,
+   plural above 1: `1 teaspoon`, `2 teaspoons`, `1/2 cup`, `4 pounds`; `g` for grams.
+3. **Parse it:** `tandoor.py scrape --data "$SCRATCH/recipe.jsonld" -o "$SCRATCH/recipe.json"`.
+   This saves no recipe.
+4. **Look up existing names** and reuse the plain one:
+   `tandoor.py lookup food "cumin" "bell pepper"`, `tandoor.py lookup unit can`,
+   `tandoor.py lookup keyword soup`. Prefer `ground cumin` over `ground cumin seed`; ignore junk
+   such as `(450g) red kidney beans`. If nothing fits, use a new short name.
+5. **Edit `recipe.json`** to match the example below:
+   - **Ingredients:** correct `food`, `unit` and `note`. If a descriptive word became the unit
+     (`green`, `red`, `dried`), set `unit` to null and move the word to where it belongs: into the
+     food name if it identifies the food (`green bell pepper`), otherwise into `note` (`dried`).
+     Keep `small`, `medium` and `large` as units.
+   - **Steps:** 2 to 4 named phases, each holding the ingredients first added there. Every
+     ingredient lands in exactly one step. A phase that adds nothing new (pressure cook, rest,
+     bake) goes in the step before it, never in a step without ingredients.
+   - **Wording:** tidy it lightly, but keep the user's method and voice.
+   - **Servings and times:** always set `servings`. If the user didn't say, put in an estimate and
+     flag it as an assumption. Same for `working_time` (active) and `waiting_time` (hands-off,
+     including coming to pressure and natural release), in minutes.
+   - **Keywords:** 2 to 4 for main ingredient, cuisine, dish type or cooking method, reusing existing ones.
+   - **Description:** leave empty, or one short fact the user gave ("Makes about 12 tacos.").
+   - **Variations, brands, storage:** put under `**Notes**` at the end of the last step.
+6. **Check it:** `tandoor.py preview "$SCRATCH/recipe.json"` should show no warnings.
+7. **Send the draft and your questions in one message.** Start from
+   `tandoor.py markdown "$SCRATCH/recipe.json"`, add the keywords, and bold every assumption in the
+   message only, not in the file. Never invent an ingredient amount: leave it blank or "to taste"
+   and ask. Usual gaps:
+   - servings, active time and hands-off time
+   - a listed ingredient the method never mentions: when does it go in?
+   - when something set aside goes back in
+   - whole, chopped or seeded, and whether whole items come out before serving
+   - heat or appliance setting; covered or not
+   - ingredient type (rolled or quick oats); can and package sizes; drained or not
+8. **Wait for a yes before `create`.** "Add my recipe" is the request, not the approval. Skip the
+   draft only if the user says to save it without checking. Answers to your questions count as
+   approval if you asked whether to save it with those answers.
+9. **Create, read back, link:** `tandoor.py create "$SCRATCH/recipe.json"`, then
+   `tandoor.py markdown <id>`, compare it with the draft, and give the user the link.
+10. **Later corrections** edit the same recipe: `tandoor.py get <id> -o "$SCRATCH/r.json"`, change
+    it, `tandoor.py update "$SCRATCH/r.json"`. Never delete and recreate it.
+
+**Values you fill in** (such as bean cook times): look them up, don't rely on memory, and tell the
+user how much sources vary. If the value depends on something the user didn't say (whole or cubed,
+soaked or not), draft the most likely case, flag it, and ask. If the value affects **food safety**, read a primary source (FDA,
+USDA, Health Canada, or the study itself) *before* putting it in the draft, and say what it does
+and doesn't cover. If you can't open one, say so and leave the value as an open question; don't fall
+back on memory or a search summary. Put the safe minimum in the recipe, and the sources and caveats
+in your message. Texture is not a safety test. Dried kidney beans must be fully boiled or
+pressure cooked before going in a slow cooker, which may not get hot enough to destroy their
+toxin.
+
+**Example of a finished `recipe.json`** (`scrape` also returns fields such as `original_text`,
+`internal` and `properties`; leave those alone):
+
+```json
+{
+  "name": "Adam's Example Beans",
+  "description": "",
+  "servings": 4,
+  "servings_text": "Servings",
+  "working_time": 15,
+  "waiting_time": 30,
+  "show_ingredient_overview": false,
+  "source_url": "",
+  "keywords": [{"name": "beans", "label": "beans"}],
+  "steps": [
+    {
+      "name": "Sweat Vegetables",
+      "instruction": "Sweat the pepper over medium heat until soft, about 10 minutes.",
+      "order": 0, "time": 0, "show_as_header": false, "show_ingredients_table": true,
+      "ingredients": [
+        {"amount": 1, "unit": null, "food": {"name": "green bell pepper"}, "note": "diced", "order": 0},
+        {"amount": 0, "unit": null, "food": {"name": "salt"}, "note": "to taste", "order": 1}
+      ]
+    },
+    {
+      "name": "Simmer",
+      "instruction": "Add the beans and chile and simmer for 30 minutes.\n\n**Notes**\n\n*Storage:* Freezes well.",
+      "order": 1, "time": 0, "show_as_header": false, "show_ingredients_table": true,
+      "ingredients": [
+        {"amount": 2, "unit": {"name": "cans"}, "food": {"name": "black beans"}, "note": "15 oz each, drained", "order": 0},
+        {"amount": 1, "unit": null, "food": {"name": "ancho chili peppers"}, "note": "dried, whole", "order": 1}
+      ]
+    }
+  ]
+}
+```
+
+## Imports: URL, copied text, photo or PDF
 
 ### 1. Get a recipe_json
 
@@ -62,7 +164,7 @@ separate calls (slice long instruction arrays), then write the JSON-LD file your
 `scrape --data` it. Close the tab when done. If the browser isn't connected, ask the user to
 save the page (Ctrl+S, "HTML only") and pass the `.html` to `scrape --data`.
 
-**B. Pasted / dictated text, C. photo or PDF** — read the source (use the Read tool for
+**B. Copied text, C. photo or PDF** — read the source (use the Read tool for
 images/PDFs; it returns the picture/text to you), then write a **schema.org Recipe JSON-LD**
 file and let Tandoor parse it:
 
@@ -110,28 +212,6 @@ Transcription rules:
   again: for some sites (e.g. justonecookbook.com) it triggers a site-specific parser that drops
   them. Then set `source_url` in `recipe.json` by hand.
 
-**D. The user's own recipe** (rough notes or a description of a dish they make): same JSON-LD
-route as B, plus an interview and an approval step.
-
-1. **Name it** `<Name>'s <Dish>` ("Adam's Taco Meat"). Names ending in s take a bare apostrophe:
-   "James' Miso Cod". Run `search` for duplicates.
-2. **Parse and structure it first** (sections 2 and 2b), so the draft shows what will be saved.
-   Tidy the wording lightly but keep the user's method and voice.
-3. **Show the draft and ask about gaps once, in one batch.** Render it with
-   `tandoor.py markdown "$SCRATCH/recipe.json"` and mark every assumption in bold in the chat copy
-   only. Never invent an amount: leave it blank or "to taste". Usual gaps:
-   - servings, and active and hands-off time
-   - when something set aside goes back in
-   - whole, chopped or seeded; heat or appliance setting; covered or not
-   - ingredient type (rolled or quick oats) and can or package sizes that look unusual
-   - anything used in the method but missing from the ingredient list (often salt or water)
-4. **If the user asks you to fill in a value** (e.g. bean cook times), look it up rather than
-   relying on memory, and say how much the sources vary. Include any safety point it raises:
-   dried kidney beans must be fully boiled or pressure cooked before going in a slow cooker.
-5. **Create only after approval**, then read it back with `markdown <id>` and give the link.
-6. **Later corrections** edit the same recipe: `get <id> -o FILE`, change it, `update FILE`.
-   Don't delete and recreate it.
-
 ### 2. Preview and sanity-check
 
 ```sh
@@ -162,7 +242,9 @@ treats the word after a bare number as the unit (`2 medium onions` → unit `med
 `1 green bell pepper` → unit `green` + food `bell pepper`,
 `4 chicken thighs` → unit `chicken` + food `thighs`, `2 dried bay leaves` → unit `dried`) — scan
 the preview for these **before `create`**, since `create` persists the junk unit; `medium`/`small`/`large` as units is the existing house convention (recipe 14),
-so keep those and only null out real nonsense like `chicken` or `dried`.
+so keep those. For real nonsense like `green`, `chicken` or `dried`, set `unit` to null and move the
+word into the food name or `note`. Use `tandoor.py lookup food|unit|keyword <query>` to find existing
+names to reuse.
 
 **Recipe Notes** (variations, storage) aren't in JSON-LD — grab them from the page when
 available and append to the last step as `**Notes**` followed by `*Label:* text` paragraphs
@@ -172,12 +254,12 @@ You may edit `recipe.json` before creating: fix `name`, `servings`, `servings_te
 (often mangled from yields like "Serves 4 to 6" → set `servings: 4`, `servings_text: "servings"`),
 `working_time`/`waiting_time` (minutes), drop junk `keywords` (scrapers often include the
 site's domain and author — keep those only if the user wants them), set `description`,
-or swap `image` for one of the other candidates. Keep the `steps[].ingredients[]` objects as
-returned. Keywords are `{"name": "...", "label": "..."}` objects (an existing one also has `id`).
+or swap `image_url` for one of the other candidates. In `steps[].ingredients[]`, change only
+`food`, `unit` and `note` where the parser got them wrong. Keywords are `{"name": "...", "label": "..."}` objects (an existing one also has `id`).
 
 ### 2b. Structure the steps (house style)
 
-Scrapers return **one step holding every ingredient** and all the instructions run together.
+Scrapers put **every ingredient on the first step**, whether they return one step or several.
 Adam's recipes (see recipe 14 "Adam's Spanish Rice", recipe 53 "Instant Pot Risotto") are laid
 out as a few **named cooking phases, each listing only the ingredients it uses**. Restructure
 `recipe.json` to match before creating:
@@ -192,7 +274,7 @@ out as a few **named cooking phases, each listing only the ingredients it uses**
   text verbatim.
 - Give each step a short `name` describing the phase — compound names are fine
   ("Sauté Aromatics and deglaze", "Pressure Cook", "Finish").
-- Move each ingredient object (unchanged, from `steps[0].ingredients`) into the step where it
+- Move each ingredient object (with any corrections from section 2, from `steps[0].ingredients`) into the step where it
   is first added. Every ingredient must land in exactly one step — check the total matches.
 - Per step: `"show_ingredients_table": true`, `"show_as_header": false`, `"time": 0`,
   `"order": <index>`. On the recipe: `"show_ingredient_overview": false`,
@@ -244,8 +326,8 @@ easy to find and delete.
 ### 3. Create
 
 - URL import that parsed cleanly, was restructured per 2b, and isn't a duplicate → create right away.
-- Transcribed text/photo/PDF, or the user's own recipe → show the draft and get an OK first (skip
-  the pause if the user said to just add it). Transcription mistakes are the main risk here.
+- Transcribed text/photo/PDF → show the draft and get an OK first, unless the user said to save it
+  without checking. Transcription mistakes are the main risk here.
 
 ```sh
 tandoor.py create "$SCRATCH/recipe.json"    # POSTs the recipe, then attaches its image URL
