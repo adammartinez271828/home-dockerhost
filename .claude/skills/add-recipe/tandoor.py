@@ -148,17 +148,18 @@ def cmd_scrape(a):
                             "then scrape --data FILE")
     if res.get("error"):
         die(f"import failed: {res.get('msg')}")
-    rj = res["recipe_json"]
+    # Tandoor 2.x renamed recipe_json/recipe_images/duplicate -> recipe/images/duplicates
+    rj = res.get("recipe_json") or res["recipe"]
     if a.url and not rj.get("source_url"):
         rj["source_url"] = a.url
-    images = res.get("recipe_images") or []
+    images = res.get("recipe_images") or res.get("images") or []
     out = json.dumps(rj, indent=2, ensure_ascii=False)
     if a.output:
         Path(a.output).write_text(out)
         print(f"wrote {a.output}", file=sys.stderr)
     else:
         print(out)
-    if res.get("duplicate"):
+    if res.get("duplicate") or res.get("duplicates"):
         print("WARNING: duplicate=true -- a recipe with this source_url already exists", file=sys.stderr)
     if images:
         print(f"other candidate images ({len(images)}):", file=sys.stderr)
@@ -295,6 +296,11 @@ def cmd_create(a):
     rj = json.loads(Path(a.file).read_text())
     image = rj.pop("image", None)
     rj.pop("id", None)
+    # Tandoor 2.x scrape returns order: null on ingredients but rejects it on POST
+    for step in rj.get("steps", []):
+        for n, ing in enumerate(step.get("ingredients", [])):
+            if ing.get("order") is None:
+                ing["order"] = n
     res = post_json("/api/recipe/", rj, expect=(201,))
     rid = res["id"]
     print(f"created recipe {rid}: {res['name']}")
