@@ -9,12 +9,13 @@ Config (env vars win over the file):
 Subcommands:
   check                      verify URL + token (prints the space name)
   search QUERY               fuzzy search recipes by name (dupe check)
+  lookup KIND QUERY…         find existing names to reuse (KIND: food, unit or keyword)
   scrape --url URL           let Tandoor scrape a recipe page -> recipe_json on stdout
   scrape --data FILE         parse a schema.org Recipe JSON-LD (or HTML) file -> recipe_json
   jsonld URL -o FILE         fetch a page here (direct, then Wayback Machine) and extract its
                              schema.org Recipe JSON-LD -- for sites that block Tandoor's scraper
   preview FILE               human-readable summary of a recipe_json file
-  create FILE [--no-image]   POST the recipe_json; then attach its `image` URL if present
+  create FILE [--no-image]   POST the recipe_json; then attach its `image`/`image_url`
   image ID (--url U|--file F) set/replace a recipe's image
   get ID -o FILE             fetch an existing recipe as JSON (edit it, then `update`)
   markdown ID|FILE… [-o DIR] render saved recipes or local recipe_json drafts as Markdown
@@ -134,6 +135,16 @@ def cmd_search(a):
         return
     for r in hits:
         print(f"{r['id']:>5}  {r['name']}  {('<- ' + r['source_url']) if r.get('source_url') else ''}".rstrip())
+
+
+def cmd_lookup(a):
+    for query in a.queries:
+        q = urllib.parse.quote(query)
+        res = request("GET", f"/api/{a.kind}/?query={q}&page_size={a.limit}")
+        hits = res.get("results", [])
+        print(f"{a.kind} {query!r}:" + ("" if hits else " no matches"))
+        for r in hits:
+            print(f"{r['id']:>5}  {r['name']}")
 
 
 def cmd_scrape(a):
@@ -261,7 +272,7 @@ def cmd_preview(a):
     print(f"Servings:    {rj.get('servings')} {rj.get('servings_text') or ''}".rstrip())
     print(f"Time:        work {rj.get('working_time', 0)} min, wait {rj.get('waiting_time', 0)} min")
     print(f"Source:      {rj.get('source_url') or '-'}")
-    print(f"Image:       {rj.get('image') or '-'}")
+    print(f"Image:       {rj.get('image') or rj.get('image_url') or '-'}")
     kws = [k.get("name") for k in rj.get("keywords", [])]
     print(f"Keywords:    {', '.join(kws) if kws else '-'}")
     for n, step in enumerate(rj.get("steps", []), 1):
@@ -285,6 +296,8 @@ def cmd_preview(a):
     warn = []
     if not rj.get("name"):
         warn.append("missing name")
+    if not rj.get("servings") or rj.get("servings_text") in (None, "", "None"):
+        warn.append("servings / servings_text not set")
     if total_ings == 0:
         warn.append("no ingredients parsed")
     if empty:
@@ -295,7 +308,9 @@ def cmd_preview(a):
 
 def cmd_create(a):
     rj = json.loads(Path(a.file).read_text())
-    image = rj.pop("image", None)
+    # Tandoor 2.x scrape calls it image_url, and only the image endpoint acts on it
+    image_url = rj.pop("image_url", None)
+    image = rj.pop("image", None) or image_url
     rj.pop("id", None)
     # Tandoor 2.x scrape returns order: null on ingredients but rejects it on POST
     for step in rj.get("steps", []):
@@ -431,6 +446,7 @@ def main():
     sp = p.add_subparsers(dest="cmd", required=True)
     sp.add_parser("check").set_defaults(fn=cmd_check)
     s = sp.add_parser("search"); s.add_argument("query"); s.add_argument("--limit", type=int, default=10); s.set_defaults(fn=cmd_search)
+    s = sp.add_parser("lookup"); s.add_argument("kind", choices=("food", "unit", "keyword")); s.add_argument("queries", nargs="+", metavar="QUERY"); s.add_argument("--limit", type=int, default=15); s.set_defaults(fn=cmd_lookup)
     s = sp.add_parser("scrape"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--url"); g.add_argument("--data", metavar="FILE"); s.add_argument("-o", "--output"); s.set_defaults(fn=cmd_scrape)
     s = sp.add_parser("jsonld"); s.add_argument("url"); s.add_argument("-o", "--output"); s.set_defaults(fn=cmd_jsonld)
