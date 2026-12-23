@@ -7,7 +7,7 @@
 # output/transform/scale/mode the wrapper uses). Disabling the wlroots output
 # drops the HDMI signal and the monitor goes to its own standby; Chromium
 # keeps running, so the page is current when the picture returns. `auto` also
-# re-applies transform/scale if they drifted (HDMI hotplug resets them).
+# re-applies mode/transform/scale if they drifted (HDMI hotplug resets them).
 # Relies on install.sh pinning the connector "connected" (video=<output>:e):
 # the BenQ pulses hotplug ~14 s into standby, and without the pin wlroots
 # recreated the output enabled, so `off` came back on within a minute.
@@ -41,11 +41,29 @@ prop() {
 }
 current() { prop Enabled; }
 
-# True when the live transform/scale differ from the knobs. An HDMI unplug
+# The live mode as WIDTHxHEIGHT@HZ, e.g. 1920x1080@60.000000.
+current_mode() {
+	wlr-randr 2>/dev/null | awk -v o="$OUTPUT" '
+		$1 == o { f = 1; next }
+		f && /^[^ ]/ { exit }
+		f && /current/ { print $1 "@" $3; exit }'
+}
+
+# True when KIOSK_MODE is set and is not the live mode. The refresh rate is
+# compared only if KIOSK_MODE names one, to 0.01 Hz (59.94 is not 60).
+mode_drifted() {
+	[ -n "${KIOSK_MODE:-}" ] || return 1
+	awk -v a="$(current_mode)" -v b="$KIOSK_MODE" 'BEGIN {
+		split(a, x, "@"); n = split(b, y, "@"); d = x[2] - y[2]
+		exit (x[1] == y[1] && (n < 2 || (d < 0.01 && d > -0.01))) ? 1 : 0 }'
+}
+
+# True when the live mode/transform/scale differ from the knobs. An HDMI unplug
 # makes wlroots destroy the output; the replug creates a fresh one at
 # transform normal / scale 1 while Cage and Chromium keep running, so the
 # wrapper's one-shot wlr-randr never re-runs (seen 2026-09-07).
 geometry_drifted() {
+	mode_drifted && return 0
 	t=$(prop Transform); sc=$(prop Scale)
 	[ "$t" != "$TRANSFORM" ] && return 0
 	# wlr-randr prints 3.000000; compare numerically.
@@ -81,11 +99,13 @@ apply() {
 			# and re-entering an output at scale 3 does not make it redraw:
 			# the compositor upscales the 1x buffer and the page looks
 			# grainy until the next scale *change* (seen 2026-09-12).
-			if [ "$SCALE" = 1 ]; then alt=2; else alt=1; fi
-			sleep 2
-			wlr-randr --output "$OUTPUT" --scale "$alt"
-			sleep 1
-			wlr-randr --output "$OUTPUT" --scale "$SCALE" ;;
+			# At scale 1 there is nothing to upscale, so no nudge.
+			if [ "$SCALE" != 1 ]; then
+				sleep 2
+				wlr-randr --output "$OUTPUT" --scale 1
+				sleep 1
+				wlr-randr --output "$OUTPUT" --scale "$SCALE"
+			fi ;;
 	esac
 	echo "kinboard-kiosk-screen: $OUTPUT $1"
 }
@@ -100,10 +120,10 @@ case "${1:-}" in
 		case "$want:$state" in
 			off:yes) apply off ;;
 			on:no) apply on ;;
-			on:yes) if geometry_drifted; then echo "kinboard-kiosk-screen: $OUTPUT transform/scale drifted (hotplug?), re-applying"; apply on; fi ;;
+			on:yes) if geometry_drifted; then echo "kinboard-kiosk-screen: $OUTPUT mode/transform/scale drifted (hotplug?), re-applying"; apply on; fi ;;
 		esac ;;
 	status)
 		state=$(current)
-		echo "output=$OUTPUT enabled=${state:-unknown} transform=$(prop Transform) scale=$(prop Scale) schedule=off@${OFF_AT:-never} on@${ON_AT:-never} wanted-now=$(wanted)" ;;
+		echo "output=$OUTPUT enabled=${state:-unknown} mode=$(current_mode) transform=$(prop Transform) scale=$(prop Scale) schedule=off@${OFF_AT:-never} on@${ON_AT:-never} wanted-now=$(wanted)" ;;
 	*) sed -n '2,11p' "$0" >&2; exit 2 ;;
 esac
