@@ -1,11 +1,11 @@
 ---
 name: add-recipe
-description: Add a recipe to the Tandoor server at recipes.local from a web URL, pasted/dictated text, or a photo/PDF of a recipe. Use when the user wants to import, add, save, or transcribe a recipe into Tandoor / recipes.local.
+description: Add a recipe to the Tandoor server at recipes.local from a web URL, pasted/dictated text, a photo/PDF of a recipe, or the user's own description of a dish they make. Use when the user wants to import, add, save, write up, or transcribe a recipe into Tandoor / recipes.local, or add a photo to one.
 ---
 
 # Add a recipe to Tandoor (recipes.local)
 
-Tandoor 1.5.x REST API, driven through `tandoor.py` in this directory (stdlib only).
+Tandoor 2.x REST API, driven through `tandoor.py` in this directory (stdlib only).
 All commands: `python3 .claude/skills/add-recipe/tandoor.py <cmd>` — run from the repo root.
 Keep working files in the scratchpad directory, not the repo.
 
@@ -21,7 +21,7 @@ Then `tandoor.py check` should print `OK: http://recipes.local (space: …)`.
 
 ## Workflow
 
-Three inputs, one pipeline: **get a `recipe_json` → preview → create**.
+Several inputs, one pipeline: **get a `recipe_json` → preview → create**.
 Tandoor does the ingredient parsing (amount / unit / food / note) server-side, so never
 hand-build the nested `steps[].ingredients[]` structure — always go through `scrape`.
 
@@ -106,6 +106,31 @@ Transcription rules:
 - Only set `image` if you have a real, publicly reachable image URL. For a photo of a printed
   recipe, do **not** attach the photo as the recipe image unless the user asks.
 - `url` = the original web source if the user gave one; otherwise omit it.
+- If the scrape returns **zero ingredients** but the instructions are fine, remove `url` and scrape
+  again: for some sites (e.g. justonecookbook.com) it triggers a site-specific parser that drops
+  them. Then set `source_url` in `recipe.json` by hand.
+
+**D. The user's own recipe** (rough notes or a description of a dish they make): same JSON-LD
+route as B, plus an interview and an approval step.
+
+1. **Name it** `<Name>'s <Dish>` ("Adam's Taco Meat"). Names ending in s take a bare apostrophe:
+   "James' Miso Cod". Run `search` for duplicates.
+2. **Parse and structure it first** (sections 2 and 2b), so the draft shows what will be saved.
+   Tidy the wording lightly but keep the user's method and voice.
+3. **Show the draft and ask about gaps once, in one batch.** Render it with
+   `tandoor.py markdown "$SCRATCH/recipe.json"` and mark every assumption in bold in the chat copy
+   only. Never invent an amount: leave it blank or "to taste". Usual gaps:
+   - servings, and active and hands-off time
+   - when something set aside goes back in
+   - whole, chopped or seeded; heat or appliance setting; covered or not
+   - ingredient type (rolled or quick oats) and can or package sizes that look unusual
+   - anything used in the method but missing from the ingredient list (often salt or water)
+4. **If the user asks you to fill in a value** (e.g. bean cook times), look it up rather than
+   relying on memory, and say how much the sources vary. Include any safety point it raises:
+   dried kidney beans must be fully boiled or pressure cooked before going in a slow cooker.
+5. **Create only after approval**, then read it back with `markdown <id>` and give the link.
+6. **Later corrections** edit the same recipe: `get <id> -o FILE`, change it, `update FILE`.
+   Don't delete and recreate it.
 
 ### 2. Preview and sanity-check
 
@@ -134,6 +159,7 @@ canonical food exists) or **merge** into the existing canonical food
 (`PUT /api/food/<bad_id>/merge/<canonical_id>/`, which re-points every ingredient first). Then
 `PATCH /api/ingredient/<id>/ {"note": …}` to park the qualifier. Same for units. Also note the parser
 treats the word after a bare number as the unit (`2 medium onions` → unit `medium`,
+`1 green bell pepper` → unit `green` + food `bell pepper`,
 `4 chicken thighs` → unit `chicken` + food `thighs`, `2 dried bay leaves` → unit `dried`) — scan
 the preview for these **before `create`**, since `create` persists the junk unit; `medium`/`small`/`large` as units is the existing house convention (recipe 14),
 so keep those and only null out real nonsense like `chicken` or `dried`.
@@ -218,8 +244,8 @@ easy to find and delete.
 ### 3. Create
 
 - URL import that parsed cleanly, was restructured per 2b, and isn't a duplicate → create right away.
-- Transcribed text/photo/PDF → show the preview and get a quick OK first (skip the pause if
-  the user said to just add it). Transcription mistakes are the main risk here.
+- Transcribed text/photo/PDF, or the user's own recipe → show the draft and get an OK first (skip
+  the pause if the user said to just add it). Transcription mistakes are the main risk here.
 
 ```sh
 tandoor.py create "$SCRATCH/recipe.json"    # POSTs the recipe, then attaches its image URL
@@ -229,9 +255,25 @@ Prints the recipe id and link (`http://recipes.local/view/recipe/<id>`). Report 
 Use `--no-image` to skip the image, or set one afterwards:
 `tandoor.py image <id> --url "https://…"` / `--file photo.jpg`.
 
+### Photo of the dish
+
+Optional; the user can also upload one in Tandoor later. Given a photo file, crop to the food at
+about 4:3 and **leave the color alone** unless asked. Convert to sRGB *before* stripping metadata:
+phone photos are usually Display P3, and dropping that profile without converting shifts the
+colors. Stripping also removes any GPS location.
+
+```sh
+magick in.jpg -auto-orient -crop WxH+X+Y +repage \
+  -profile /usr/share/color/icc/krita/sRGB-elle-V2-srgbtrc.icc -strip -quality 92 "$SCRATCH/dish.jpg"
+tandoor.py image <id> --file "$SCRATCH/dish.jpg"    # replaces any existing image
+```
+
+That profile path is from the desktop; elsewhere, find another **RGB** sRGB profile (names like
+`Gray-…-srgbtrc.icc` are grayscale). Look at the result before uploading.
+
 ### Export as Markdown
 
-`tandoor.py markdown <id> [<id>…]` prints a recipe as Markdown (title, description, servings/times,
+`tandoor.py markdown <id|file> […]` prints a saved recipe or a local draft as Markdown (title, description, servings/times,
 source, a combined ingredient list grouped by step, then the directions per step); `-o DIR` writes
 one `<slug>.md` per recipe instead. Use it when the user wants to share or copy-paste a recipe.
 
