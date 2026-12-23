@@ -99,10 +99,13 @@ The Google Home lighting schedules were rebuilt as HA automations on
 
 - `automation.dinner_lighting`: 17:00 dining table lamp 100% and chandelier
   50%; 20:00 both off.
-- `automation.evening_lighting`: 18:00 living room floor lamp (Google calls it
-  "Family Room") and sconces 50%; 23:00 off.
+- `automation.evening_lighting`: 17:00 living room floor lamp (Google calls it
+  "Family Room") and sconces 50%; 23:00 off (on time moved from 18:00 on
+  2026-12-23).
 - `automation.morning_lighting`: the same lamps, 07:00 to 08:30.
 - `automation.rose_s_night_lamp`: Rose's table lamp 33%, 20:30 to 08:00.
+- `automation.primary_bedroom_lamp`: added 2026-12-21 (not from Google);
+  primary bedroom floor lamp 50% at sunset, off at 22:15.
 
 The kitchen-screen buttons are `scene.dinner`, `scene.evening`,
 `scene.good_night` (all 7 lamps off) and `script.all_speakers_off`. Entity
