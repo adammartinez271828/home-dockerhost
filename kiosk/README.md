@@ -1,7 +1,7 @@
 # Kitchen kiosk (`kitchen-kiosk`)
 
 The wall-mounted family dashboard: a Raspberry Pi 4 driving a portrait BenQ
-EW3290U 32" 4K (3840×2160, driven at 30 Hz), showing [Kinboard](../kinboard/README.md) full-screen in Chromium
+EW3270U 32" 4K (driven at 1920×1080, 60 Hz; see *1080p and page zoom*), showing [Kinboard](../kinboard/README.md) full-screen in Chromium
 under the Cage compositor. Unlike `dockerhost`, **nothing on this host comes
 from cloning this repo**: it runs no containers and holds no checkout. It is a
 hand-provisioned Raspberry Pi OS Lite install, so this file is the record of
@@ -191,8 +191,9 @@ re-run the install** — never edit the installed copies by hand.
 
 | Tracked file | Installed as | What it is |
 |---|---|---|
-| `kinboard-kiosk` | `/usr/local/bin/kinboard-kiosk` (755) | POSIX-sh wrapper Cage runs: `wlr-randr` rotates (and optionally sets the mode of) the output, runs `kinboard-kiosk-screen auto` so a (re)start inside the off window stays dark, waits (30 s polls) until the output is on, then `exec chromium --kiosk --ozone-platform=wayland …` on Kinboard with the disk cache in `$XDG_RUNTIME_DIR` (RAM) |
-| `kinboard-kiosk-screen` | `/usr/local/bin/kinboard-kiosk-screen` (755) | `off` / `on` / `auto` / `status`: disables or re-enables the wlroots output (`wlr-randr --off`; `--on` re-applies transform/scale/mode). No signal → the BenQ drops into its own standby; Chromium keeps running so the page is current when the picture returns. `auto` compares the clock with `KIOSK_SCREEN_OFF/ON` and only acts on a mismatch; it also re-applies transform/scale when they drift, so an **HDMI hotplug self-heals within a minute** (unplugging makes wlroots destroy the output and the replug creates a fresh one at transform normal / scale 1 while Cage and Chromium keep running; bit us moving the display on 2026-09-07) |
+| `kinboard-kiosk` | `/usr/local/bin/kinboard-kiosk` (755) | POSIX-sh wrapper Cage runs: `wlr-randr` rotates (and optionally sets the mode of) the output, runs `kinboard-kiosk-screen auto` so a (re)start inside the off window stays dark, waits (30 s polls) until the output is on, runs `kinboard-kiosk-zoom`, then `exec chromium --kiosk --ozone-platform=wayland …` on Kinboard with the disk cache in `$XDG_RUNTIME_DIR` (RAM) |
+| `kinboard-kiosk-zoom` | `/usr/local/bin/kinboard-kiosk-zoom` (755) | writes `KIOSK_ZOOM` into the Chromium profile's `Preferences` before each start and clears zoom changes remembered from Ctrl +/-; touches nothing else in the profile. See *1080p and page zoom* |
+| `kinboard-kiosk-screen` | `/usr/local/bin/kinboard-kiosk-screen` (755) | `off` / `on` / `auto` / `status`: disables or re-enables the wlroots output (`wlr-randr --off`; `--on` re-applies transform/scale/mode). No signal → the BenQ drops into its own standby; Chromium keeps running so the page is current when the picture returns. `auto` compares the clock with `KIOSK_SCREEN_OFF/ON` and only acts on a mismatch; it also re-applies mode/transform/scale when they drift, so an **HDMI hotplug self-heals within a minute** (unplugging makes wlroots destroy the output and the replug creates a fresh one at transform normal / scale 1 while Cage and Chromium keep running; bit us moving the display on 2026-09-07) |
 | `kinboard-kiosk-screen.service` + `.timer` | `/etc/systemd/system/` (644) | minutely timer running `kinboard-kiosk-screen auto` as `kiosk` inside the Cage session (`Requisite=cage@tty1`). Idempotent, so it rides through reboots, compositor restarts, DST and knob edits with no reload |
 | `kinboard-kiosk-net` + `.service` + `.timer`, `logrotate-kinboard-kiosk-net`, `apt.conf.d-kinboard-kiosk` | `/usr/local/bin/kinboard-kiosk-net` (755), `/etc/systemd/system/` (644), `/etc/logrotate.d/kinboard-kiosk-net` (644), `/etc/apt/apt.conf.d/52kinboard-kiosk` (644) | the Wi-Fi reachability watchdog and its weekly log rotation, plus the unattended-upgrades blacklist for `wpasupplicant`/`network-manager`. Minutely timer running `kinboard-kiosk-net tick` as **root** (no `Requisite=cage@tty1`: it must run even with the compositor down). See *Wi-Fi reachability watchdog* |
 | `cage@.service` | `/etc/systemd/system/cage@.service` (644) | the Cage wiki's unit: `User=kiosk`, `PAMName=cage`, `Conflicts=getty@%i`, `Restart=always`/`RestartSec=3`, `EnvironmentFile=-/etc/default/kinboard-kiosk`; instance `cage@tty1` |
@@ -208,18 +209,12 @@ Knobs in `/etc/default/kinboard-kiosk` (apply with `make kiosk-restart`; the
 - `KIOSK_TRANSFORM` — `90` (default; what the kitchen wall needed) or `270`:
   purely which way the monitor hangs on the arm; flip it if the page is
   upside-down.
+- `KIOSK_MODE` — output mode, `1920x1080@60` since 2026-12-22; unset = native
+  3840x2160, which the Pi 4 drives at only 30 Hz.
 - `KIOSK_SCALE` — the compositor output scale (`wlr-randr --scale`), an
-  **integer**: `3` at native 4K (default; a 720×1280 CSS-px layout, where
-  Kinboard stacks its widgets in one column and fills the height), `2` for a
-  two-column 1080×1920 layout that leaves an empty band at the top; `1`
-  with the 1080p fallback. Chromium's `--force-device-scale-factor` is deliberately
-  not used: under Ozone/Wayland it tags a logical-size buffer with that
-  scale, so Cage draws the window at 1/N size in a corner (2.25 → a third,
-  2 → a half; seen 2026-09-06). Fractional values would need
-  `fractional-scale-v1`, which Cage 0.2 lacks.
-- `KIOSK_MODE` — unset = native 3840x2160 (the Pi 4 does 4K at 30 Hz on
-  HDMI0). `1920x1080` is the escape hatch if a 2 GB Pi 4 struggles to
-  composite Chromium at 4K; the monitor upscales.
+  **integer**: `1` at 1080p, `3` at native 4K.
+- `KIOSK_ZOOM` — Chromium page zoom in percent, `150` at 1080p, `100` at
+  native 4K. Change these three together (next section).
 - `KIOSK_URL` — `http://kinboard.local/`.
 - `KIOSK_SCREEN_OFF` / `KIOSK_SCREEN_ON` — nightly screen-off window, `HH:MM`
   local time (`23:00` / `06:00` since 2026-09-07; the kiosk's zone is
@@ -237,7 +232,7 @@ desk$ make kiosk-status     # systemctl status cage@tty1 + loginctl (expect a ki
 desk$ make kiosk-logs       # journalctl -u cage@tty1 -f (Cage + Chromium stderr)
 desk$ make kiosk-restart    # after editing /etc/default/kinboard-kiosk on the kiosk
 desk$ make kiosk-screen      # display state + schedule; S=off / S=on to force, S=auto to re-apply
-desk$ make kiosk-install R=1  # after editing kiosk/kinboard-kiosk, kinboard-kiosk-screen*, cage@.service or chromium-policy.json here
+desk$ make kiosk-install R=1  # after editing kiosk/kinboard-kiosk, kinboard-kiosk-zoom, kinboard-kiosk-screen*, cage@.service or chromium-policy.json here
 kiosk$ sudo -u kiosk env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 wlr-randr   # output name, modes, Transform
 ```
 
@@ -260,6 +255,50 @@ drawer. Rollback: remove the device; it can rejoin with the code.
 Rollback of the whole unit: `sudo systemctl disable --now cage@tty1 &&
 sudo systemctl set-default multi-user.target`. Just the schedule: `sudo
 systemctl disable --now kinboard-kiosk-screen.timer` (or empty a `KIOSK_SCREEN_*` knob).
+
+## 1080p and page zoom
+
+Since 2026-12-22 the kiosk runs at 1920×1080@60 instead of native 4K: as
+configured, the Pi 4 drives this monitor at 30 Hz in 4K, and at 60 Hz the
+cursor and animations are visibly smoother. (4K60 is off because
+`hdmi_enable_4kp60` is not set in `config.txt`; untested here, and it would
+be four times the pixels.) The size on the wall is unchanged, because
+`KIOSK_SCALE` × `KIOSK_ZOOM` gives a devicePixelRatio of 1.5 and the same
+720×1280 CSS-px page (4K was scale 3, zoom 100: DPR 3).
+
+Page zoom does the 1.5 because the two more obvious ways fail without the
+`fractional-scale-v1` protocol, which Cage lacks (retested 2026-12-22 on Cage
+0.3.1 / Chromium 156):
+
+- `KIOSK_SCALE=1.5`: Chromium rounds up and renders at DPR 2.
+- `--force-device-scale-factor=1.5`: a 1080×1920 CSS page drawn in the
+  top-left quarter of the screen.
+
+If a later Cage lists `fractional-scale-v1`, `KIOSK_SCALE=1.5` with
+`KIOSK_ZOOM=100` should be the cleaner setup.
+
+On the attached keyboard **Ctrl+0** returns to 150%. Ctrl + and Ctrl - still
+zoom, until Ctrl+0 or the next restart.
+
+Switch a kiosk whose `/etc/default/kinboard-kiosk` is still on 4K (the
+installer never changes existing knobs):
+
+```sh
+desk$ ssh kiosk@kitchen-kiosk.local 'sudo sed -i -e "/^#*KIOSK_MODE=/d" -e "/^#*KIOSK_ZOOM=/d" -e "s/^KIOSK_SCALE=.*/KIOSK_SCALE=1/" /etc/default/kinboard-kiosk && printf "KIOSK_MODE=1920x1080@60\nKIOSK_ZOOM=150\n" | sudo tee -a /etc/default/kinboard-kiosk >/dev/null && sudo systemctl restart cage@tty1.service'
+```
+
+Back to native 4K:
+
+```sh
+desk$ ssh kiosk@kitchen-kiosk.local 'sudo sed -i -e "/^KIOSK_MODE=/d" -e "s/^KIOSK_SCALE=.*/KIOSK_SCALE=3/" -e "s/^KIOSK_ZOOM=.*/KIOSK_ZOOM=100/" /etc/default/kinboard-kiosk && sudo systemctl restart cage@tty1.service'
+```
+
+Check with `make kiosk-screen`: `mode=1920x1080@60.000000 transform=90
+scale=1.000000`, or `mode=3840x2160@30.000000 … scale=3.000000`. To read the
+page itself, add `export CHROMIUM_FLAGS="$CHROMIUM_FLAGS
+--remote-debugging-port=9222"` (one line) as `/etc/chromium.d/99-verify`,
+restart, and evaluate `devicePixelRatio` over that loopback port. Remove the
+file and restart afterwards: the port gives full control of the page.
 
 ## Wi-Fi reachability watchdog
 
@@ -427,7 +466,8 @@ Cage then upscales the 1x buffer 3x. A `grim` screenshot shows it (crisp
 right after a compositor restart, soft again after one off/on cycle). Only
 a scale *change* triggers a redraw, so `kinboard-kiosk-screen on` now
 nudges the output to another scale and back two seconds after enabling
-it; the page relayouts once and is crisp. Cage 0.2 has no
+it; the page relayouts once and is crisp. (At `KIOSK_SCALE=1`, used since
+2026-12-22, there is nothing to upscale and the nudge is skipped.) Cage 0.2 has no
 `wlr-output-power-management` (so `wlopm`, which would have kept the output
 enabled, is not an option). To check: `grim /tmp/s.png` on the kiosk and
 zoom into text.
