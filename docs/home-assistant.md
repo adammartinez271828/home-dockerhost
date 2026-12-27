@@ -59,8 +59,8 @@ to HA (Kinboard's server) uses `http://192.168.86.37:8123`.
    manager). Without it the backups cannot be restored. The nightly
    `cloud-backup` run copies the `.tar` files to `homeassistant/` on the
    remote (`BACKUP_HOMEASSISTANT` in `env.d/backup.env`).
-6. Reserve fixed IPs on the Nest router for the Pi, the Lutron bridge and the
-   Roku.
+6. Reserve fixed IPs on the Nest router for the Pi, the Lutron bridge, the
+   Roku and the two Shelly plugs.
 
 ## Devices
 
@@ -75,6 +75,9 @@ All of these are local (no cloud account in HA):
 - **Roku TV**, 192.168.86.220: integration *Roku*.
 - **HomePod mini** (Primary Bedroom): integration *Apple TV*. Media control
   only. It stays Apple Home's hub; do not remove it from Apple Home.
+- **Shelly Plug US Gen4** x2 (washer 192.168.86.194, dryer 192.168.86.145):
+  integration *Shelly*, not Matter. They only measure power; see "Laundry
+  alerts" below.
 
 Not connected: the two Honeywell thermostats (T4 Pro for the AC, an older
 touchscreen for the boiler) have no network connection. The EcoQube radon
@@ -103,6 +106,75 @@ IDs were shortened when set up (`light.dining_chandelier`,
 `media_player.kitchen_sonos`, `event.pico_living_on`, ...). Once they have run
 correctly in HA, turn the Google versions off, and delete them after a few
 days. Running both makes them fight over the lights.
+
+## Laundry alerts
+
+Set up 2026-12-25, tuned 2026-12-26. Each machine is plugged into a Shelly
+Plug US Gen4, and HA sends a phone notification when its power use shows that
+the load has finished. The exact entity IDs, the automation YAML and the wiring
+notes are in the private notes.
+
+The plugs are meters, not switches: **the relay stays on all the time**.
+Shelly's 15 A / 1800 W rating is for resistive loads and we found no motor
+rating, so the machine's own controls should start and stop the motor, never
+the plug. The plugs are 120 V only: a 240 V electric dryer cannot use them.
+
+### Setting up a plug
+
+1. Plug it in **within a few inches of dockerhost**, with nothing plugged into
+   it. HA finds it over the Pi's Bluetooth and offers to set up its Wi-Fi, so
+   its temporary Wi-Fi network is not needed. From farther away HA found the
+   plug, but the Wi-Fi scan failed.
+2. Update the firmware until no stable update is left (it took two steps,
+   1.7.99 → 2.0.3 → 2.2.2). Stay on the default firmware, not Zigbee.
+3. Change these on the plug (its web page, or `/rpc`). The factory default is
+   off after a power cut, which would leave the machine dead:
+
+   | Setting | Value | RPC |
+   |---|---|---|
+   | State after power loss | on | `Switch.SetConfig` `initial_state: on` |
+   | Physical button | detached | `PLUGS_UI.SetConfig` `controls."switch:0".in_mode: detached` |
+   | Relay | on | `Switch.Set` `on: true` |
+
+   Shelly cloud, the open access point, schedules and auto-off stay off. Leave
+   the overload limits alone.
+4. In HA, disable or hide the switch entity (it carries the device's name, not
+   "switch"), and enable the temperature, voltage and current sensors, which
+   are off by default.
+5. Reserve its IP, then move it to the machine. No extension cord.
+
+Ignore HA's offer to add the plugs through Matter: it would duplicate them and
+needs a separate Matter server container.
+
+### Automations
+
+Made in `automations.yaml` (gitignored; it rides along in HA's backups):
+
+| Automation | Starts tracking | Notifies |
+|---|---|---|
+| `washer_done` | above 10 W for 1 min | below 2 W for 2 min |
+| `dryer_done` | above 10 W for 1 min | below 10 W for 1 min |
+| `laundry_plug_hot` | n/a | plug above 140 °F for 1 min, or it reports overheating |
+
+The numbers come from three washer and two dryer loads:
+
+- **Washer:** about 7-12 W filling, 2.7 W soaking (flat for all of a 15 min
+  soak), about 3 W in other pauses, about 1 W once finished. That is why the
+  threshold is 2 W: at 3 W or more, a soak would give a false alert.
+- **Dryer:** 240 W or more the whole time it runs, 0 W once stopped.
+- **Plug temperature** (inside the case): 96-104 °F idle, up to 111 °F on the
+  washer and 118 °F on the dryer. 140 °F is our own margin, not a Shelly limit.
+- **Peaks:** 9.2 A when the washer starts to spin, 12.2 A for about a second
+  when the dryer starts.
+
+Tracking gives up after 4 hours. With a dryer's extended tumble on, the alert
+could come early or more than once (not tested). The hot-plug notification was tested with **Run** on 2026-12-27, which always names the
+washer; no plug has actually got that hot.
+
+Reload automations only while both machines are idle. A reload or an HA restart
+drops the load being tracked. To recover, choose **Run** on that machine's
+automation while it is still running: it skips the start check and waits for the
+finish.
 
 ## Operations
 
