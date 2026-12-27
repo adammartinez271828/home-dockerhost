@@ -79,7 +79,8 @@ after the upload is size-verified.
 Home Assistant's own encrypted backups (`homeassistant/backups/*.tar`) are
 copied to `homeassistant/` on the remote (`BACKUP_HOMEASSISTANT=1`).
 When `kinboard-db` is running the same run also dumps Kinboard
-(`pg_dump -U supabase_admin -F c postgres`) to `db/kinboard/` and copies
+(`pg_dump -U supabase_admin -F c postgres`, without the rows of
+`integration_secrets`, which are plain-text credentials) to `db/kinboard/` and copies
 `~/kinboard-data/storage` to `storage-kinboard/`; a stopped Kinboard is a
 warning, not a failure. Kinboard restore is manual (`kinboard/README.md`).
 Config is `env.d/backup.env`; the nightly `cloud-backup.timer` is installed

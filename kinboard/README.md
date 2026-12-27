@@ -149,7 +149,9 @@ the same run as Tandoor when `kinboard-db` is running (`BACKUP_KINBOARD=1`,
 default):
 
 - `backups/kinboard-<ts>.dump` — `pg_dump -U supabase_admin -F c postgres`
-  (whole database, all schemas; never `docker exec -t`), validated with
+  (whole database, all schemas; never `docker exec -t`) minus the rows of
+  `integration_secrets`, which holds integration credentials in plain text
+  while the remote is unencrypted; validated with
   `pg_restore --list`, uploaded to `$RCLONE_REMOTE/db/kinboard/` after a size
   check, kept `BACKUP_KEEP_DAYS` (30) days. No monthly copy.
 - `~/kinboard-data/storage` → `$RCLONE_REMOTE/storage-kinboard/` with
@@ -170,6 +172,9 @@ docker exec -i kinboard-db pg_restore -U supabase_admin -d postgres \
 rclone copy "$RCLONE_REMOTE/storage-kinboard" ~/kinboard-data/storage    # uploads
 cd kinboard/upstream/webapp/docker && ./start.sh restart                 # or: docker restart kinboard-webapp
 ```
+
+Then re-enter what the dump leaves out, in Kinboard's Settings: the CalDAV
+password, the Home Assistant token and the settings PIN, if one was set.
 
 `--data-only -n public` puts the family data back into the schema the running
 version created; the auth/storage schemas are recreated by the stack. Restore

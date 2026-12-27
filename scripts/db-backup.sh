@@ -102,18 +102,24 @@ log "wrote $BACKUP_DIR/$name ($size bytes)"
 
 # --- 1b. dump kinboard (optional, never fatal for Tandoor) -------------------
 # The kinboard dump is the whole `postgres` database (no -t): auth/storage
-# schemas included, so a restore has everything the app expects. Restore per
-# kinboard/README.md: stack up first, then pg_restore --data-only.
+# schemas included, so a restore has everything the app expects, except the
+# rows of integration_secrets: Kinboard keeps integration credentials there in
+# plain text and the remote is not encrypted. Restore per kinboard/README.md:
+# stack up first, then pg_restore --data-only, then re-enter those credentials.
 kb_name=""
 if [ "$DO_KINBOARD" = 1 ]; then
 	if docker inspect -f '{{.State.Running}}' "$KB_CONTAINER" 2>/dev/null | grep -qx true; then
 		kb_name="kinboard-$ts.dump"
 		kb_part="$BACKUP_DIR/.$kb_name.part"
 		log "dumping postgres from $KB_CONTAINER"
-		docker exec -i "$KB_CONTAINER" pg_dump -U supabase_admin -F c postgres > "$kb_part"
+		docker exec -i "$KB_CONTAINER" pg_dump -U supabase_admin -F c \
+			--exclude-table-data='*.integration_secrets' postgres > "$kb_part"
 		[ "$(head -c5 "$kb_part")" = "PGDMP" ] || die "kinboard dump is not a pg_dump custom-format archive"
-		docker exec -i "$KB_CONTAINER" pg_restore --list < "$kb_part" > /dev/null \
+		kb_toc=$(docker exec -i "$KB_CONTAINER" pg_restore --list < "$kb_part") \
 			|| die "pg_restore --list rejected the kinboard dump"
+		# A rename upstream would make the exclusion above match nothing.
+		grep -q ' TABLE [^ ]* integration_secrets ' <<<"$kb_toc" \
+			|| log "WARNING: no integration_secrets table in the kinboard dump; check where credentials live now"
 		mv "$kb_part" "$BACKUP_DIR/$kb_name"
 		kb_size=$(stat -c %s "$BACKUP_DIR/$kb_name")
 		log "wrote $BACKUP_DIR/$kb_name ($kb_size bytes)"

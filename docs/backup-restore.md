@@ -190,7 +190,8 @@ and run `make restore-test F=<file>`.
 - **No encryption:** recipes aren't sensitive; skipping it removes a secret
   that could be lost and lets you restore from the Drive UI alone. The
   consequence is that `env.d/` (real secrets) stays out of the backup by
-  default. If that ever changes, rclone's `crypt` backend wraps this remote
+  default, and so do Kinboard's stored integration credentials (the
+  `integration_secrets` rows; see `kinboard/README.md`). If that ever changes, rclone's `crypt` backend wraps this remote
   transparently — only `RCLONE_REMOTE` would change.
 - **`pg_dump -Fc`** over `pg_dumpall` SQL: compressed, `pg_restore` handles
   ordering and `--no-owner`, and it restores cleanly into the fresh DB the
