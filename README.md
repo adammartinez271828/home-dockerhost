@@ -197,6 +197,10 @@ Three explicit edits (no auto-discovery):
 - **Android:** older versions don't resolve `.local` at all; Android 12+ usually
   can, but support is inconsistent across devices and browsers. Not relied on here
   (no important Android devices).
+- Some details are deliberately left out. Hardware addresses and the Wi-Fi name
+  appear as placeholders (`HomeWiFi`, `<router-bssid>`), and household notes live
+  in a separate private repo, checked out at the gitignored `private/`. Nothing
+  here needs it to run.
 - Pi-hole and nginx-proxy-manager previously lived here (superseded by NextDNS +
   Caddy); recover from git history if needed.
 - Before upgrading an image, the prior digest is kept as a commented
