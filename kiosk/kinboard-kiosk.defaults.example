@@ -42,9 +42,10 @@ KIOSK_SCREEN_ON=06:00
 
 # Interface to ping from (the ping is bound to it; an unbound ping would
 # succeed over the diagnostic Ethernet cable and hide the fault) and the
-# NetworkManager connection the ladder bounces.
+# NetworkManager connection the ladder bounces (empty = the one active on
+# the interface).
 KIOSK_NET_IFACE=wlan0
-KIOSK_NET_CONNECTION=netplan-wlan0-homewifi
+KIOSK_NET_CONNECTION=
 
 # What to ping. Empty = the default gateway on $KIOSK_NET_IFACE, which is the
 # right answer: it is one hop away, so a failure means the radio link, not

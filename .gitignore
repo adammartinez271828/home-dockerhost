@@ -3,6 +3,9 @@
 env.d/*.env
 !env.d/*.env.example
 
+# private notes: a separate, private git repo checked out here (see CLAUDE.md)
+/private/
+
 # service data / bind mounts
 data
 etc-dnsmasq.d

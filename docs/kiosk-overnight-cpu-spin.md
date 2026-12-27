@@ -279,4 +279,4 @@ unreachable, so no separate change is proposed, but a `TimeoutStopSec=` on
 - `systemctl is-active` → active for `cage@tty1`, `kinboard-kiosk-screen.timer`, `kinboard-kiosk-restart.timer`, `kinboard-kiosk-crash.path`, `kinboard-kiosk-net.timer`.
 - `systemctl list-units --all | grep -iE "run-|transient"` lists only the pre-existing `run-lock.mount`, `run-user-1000.mount` and `systemd-machine-id-commit.service`, the same as before the experiments. There are no `run-*` transient units.
 - No tracked or deployed file on the kiosk or dockerhost was changed; dockerhost was only read (Beszel DB, read-only URI). Side effects left in logs: the `kinboard-kiosk-restart` journal has a 13:37:01 run (E5), and the cage journal has one SIGKILL at 13:41:05. The kiosk rebooted at no point.
-- Repo: only this file is new. `docs/family-dashboard/` and `docs/kinboard-weather-12h-fix.md` were already untracked before this session.
+- Repo: only this file is new.

@@ -6,8 +6,8 @@ under the Cage compositor. Unlike `dockerhost`, **nothing on this host comes
 from cloning this repo**: it runs no containers and holds no checkout. It is a
 hand-provisioned Raspberry Pi OS Lite install, so this file is the record of
 how it was built and how to rebuild it. Every command below was run on
-2026-09-05; the play-by-play with actual outputs is in the (untracked)
-`docs/family-dashboard/PLAN.md`, Phase 5.
+2026-09-05. MAC addresses and the Wi-Fi network name are placeholders
+(`HomeWiFi`, `netplan-wlan0-homewifi`).
 
 Host facts:
 
@@ -341,7 +341,7 @@ deliberately spared. Per-boot counters live in `/run/kinboard-kiosk-net/`
 Knobs in `/etc/default/kinboard-kiosk` (picked up on the next tick, no
 restart; `kiosk/kinboard-kiosk.defaults.example` documents each one):
 `KIOSK_NET_IFACE` (`wlan0`), `KIOSK_NET_CONNECTION`
-(`netplan-wlan0-homewifi`), `KIOSK_NET_TARGET` (empty = the default gateway on
+(empty = the interface's active connection), `KIOSK_NET_TARGET` (empty = the default gateway on
 that interface), `KIOSK_NET_ALSO` (`192.168.86.37` — pinged and logged in the
 capture only, never gating), `KIOSK_NET_FAILS` (5), `KIOSK_NET_MAX_BOUNCES`
 (3), `KIOSK_NET_LOG`.

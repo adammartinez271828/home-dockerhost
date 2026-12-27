@@ -87,7 +87,8 @@ rclone, with a restore drill that never touches the live DB. Setup, daily use, a
 ## Local checks (pre-commit)
 
 In place of CI, a committed `.githooks/pre-commit` validates changes locally:
-`shellcheck` on the shell scripts and `docker compose config -q` on the stack.
+a scan for MAC addresses and other private values, `shellcheck` on the shell
+scripts and `docker compose config -q` on the stack.
 Enable it once per clone:
 
 ```sh

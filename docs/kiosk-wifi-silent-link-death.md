@@ -6,6 +6,8 @@ the same evening; corrections are marked **[review]** below. Service is **restor
 (a reachability watchdog) was **built the same day** — see
 `kiosk/README.md`, "Wi-Fi reachability watchdog".
 
+Hardware addresses and the Wi-Fi network name are placeholders.
+
 Read `kiosk/README.md` first for how the kiosk is provisioned — this document
 assumes it.
 

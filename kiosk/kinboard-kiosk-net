@@ -23,7 +23,8 @@ if [ -z "${KIOSK_NET_IFACE:-}" ] && [ -r /etc/default/kinboard-kiosk ]; then
 	set +a
 fi
 IFACE="${KIOSK_NET_IFACE:-wlan0}"
-CONN="${KIOSK_NET_CONNECTION:-netplan-wlan0-homewifi}"
+# Empty = whatever connection is active on $IFACE, read before any bounce.
+CONN="${KIOSK_NET_CONNECTION:-$(nmcli -g GENERAL.CONNECTION device show "$IFACE" 2>/dev/null || true)}"
 ALSO="${KIOSK_NET_ALSO-192.168.86.37}"
 FAILS_MAX="${KIOSK_NET_FAILS:-5}"
 MAX_BOUNCES="${KIOSK_NET_MAX_BOUNCES:-3}"
