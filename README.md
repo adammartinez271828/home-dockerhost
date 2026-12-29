@@ -201,7 +201,7 @@ Three explicit edits (no auto-discovery):
   appear as placeholders (`HomeWiFi`, `<router-bssid>`), and household notes live
   in a separate private repo, checked out at the gitignored `private/`. Nothing
   here needs it to run.
-- Pi-hole and nginx-proxy-manager previously lived here (superseded by NextDNS +
-  Caddy); recover from git history if needed.
+- Pi-hole, nginx-proxy-manager and dashy previously lived here (the first two
+  superseded by NextDNS + Caddy); recover from git history if needed.
 - Before upgrading an image, the prior digest is kept as a commented
-  `# image: <sha>  # current image` line above the live `image:` for rollback.
+  `# image: <sha>  # current image` line next to the live `image:` for rollback.

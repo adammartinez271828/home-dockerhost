@@ -511,7 +511,8 @@ zoom into text.
 - **Side finding, not causal:** after the 03:31 nightly restart one core sits
   at 100% until 06:00 (Beszel CPU ~25% of 4 cores, against ~10% during the
   day), and the page's renderer only launches at 06:00:03 when the screen
-  comes on. Not yet investigated.
+  comes on. Explained and fixed on 2026-09-24:
+  `docs/kiosk-overnight-cpu-spin.md`.
 
 ## Gotchas hit on 2026-09-19
 
