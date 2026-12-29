@@ -1,6 +1,6 @@
 # Kitchen kiosk: silent Wi-Fi link death (2026-09-19)
 
-Handoff for a follow-up agent. Written 2026-09-19 after diagnosing and
+Incident write-up. Written 2026-09-19 after diagnosing and
 restoring a 1½-hour kiosk outage (15:15–16:47 EDT). Reviewed adversarially
 the same evening; corrections are marked **[review]** below. Service is **restored**, and the durable fix
 (a reachability watchdog) was **built the same day** — see
@@ -33,7 +33,7 @@ recovered on its own. Two independent faults stacked:
 | Kiosk Wi-Fi datapath | Restored 16:47 EDT by bouncing the NM connection |
 | Kiosk display | Restored; dashboard verified by screenshot |
 | `/etc/hosts` pin persistence | Fixed at the cloud-init template; verified across re-render |
-| `kiosk/README.md` updates | Written, **uncommitted** in the working tree |
+| `kiosk/README.md` updates | Written and committed |
 | Reachability watchdog | **Built 2026-09-19** — `kiosk/kinboard-kiosk-net` + `.service`/`.timer`, deployed by `make kiosk-install`; documented in `kiosk/README.md`, "Wi-Fi reachability watchdog" |
 | Trip-time evidence capture | **Built** — same script, appended to `/var/log/kinboard-kiosk-net.log` (survives the volatile journal), rotated weekly ×4 |
 | Wi-Fi stack unattended upgrades | **Blacklisted** — `/etc/apt/apt.conf.d/52kinboard-kiosk` holds `wpasupplicant` and `network-manager` back; upgrade by hand at a reboot |
@@ -299,10 +299,11 @@ reboot. A drop-in in `/etc/cloud/cloud.cfg.d/` does **not** work — datasource
 user-data outranks it; this was tried and `cloud-init query merged_cfg` still
 reported `"manage_etc_hosts": true`.
 
-### In the repo (uncommitted)
+### In the repo
 
 - `kiosk/README.md`: step 3 rewritten to write the cloud-init template
-  instead of `/etc/hosts`; new "Gotchas hit on 2026-09-19" section covering
+  instead of `/etc/hosts`; new "Gotchas hit on 2026-09-19" section (now in
+  `docs/kiosk-history.md`) covering
   both faults; new "Wi-Fi reachability watchdog" section; the unattended-upgrades
   blacklist noted in step 4.
 - New `kiosk/kinboard-kiosk-net`, `kinboard-kiosk-net.service`,

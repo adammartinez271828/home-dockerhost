@@ -1,8 +1,10 @@
 # Backup & restore runbook
 
-Nightly off-site backup of the Tandoor recipes stack to **Google Drive** via
+Nightly off-site backup of the Tandoor recipes stack, Kinboard and Home
+Assistant's own backups to **Google Drive** via
 [rclone](https://rclone.org), with a restore drill that never touches the
-live database. Backups are plain files (not encrypted): the recipe data
+live database. Backups are plain files (not encrypted, except Home Assistant's,
+which it encrypts itself): the recipe data
 isn't considered sensitive, and plain files mean a restore needs nothing but
 rclone — or even just the Drive web UI.
 
@@ -11,6 +13,9 @@ rclone — or even just the Drive web UI.
 | Postgres dump (`pg_dump -Fc`, the whole `djangodb`) | `db/daily/recipes-<ts>.dump` | 30 days (`BACKUP_KEEP_DAYS`) |
 | First dump of each month | `db/monthly/recipes-<ts>.dump` | 400 days (`BACKUP_KEEP_MONTHLY_DAYS`) |
 | `mediafiles/` (recipe images) | `mediafiles/` | forever — append-only, never deleted |
+| Kinboard dump, minus stored credentials (`kinboard/README.md`) | `db/kinboard/kinboard-<ts>.dump` | 30 days (`BACKUP_KEEP_DAYS`) |
+| Kinboard uploads | `storage-kinboard/` | append-only |
+| Home Assistant's encrypted `.tar` backups (`docs/home-assistant.md`) | `homeassistant/` | 30 days (`BACKUP_KEEP_DAYS`) |
 | `env.d/` — **off by default** (`BACKUP_ENV=1` to opt in) | `env.d/` | latest copy |
 
 - **Remote:** `gdrive-backup:dockerhost-backups` — an rclone Google Drive
@@ -168,12 +173,14 @@ migrations forward again with `make up`.
    ```
 5. Check `http://recipes.local` — recipes, images, logins. Then
    `make backup-install` so the new host backs itself up.
+6. Restore the other two by hand: Kinboard per `kinboard/README.md` (*Backup and
+   restore*), Home Assistant per `docs/home-assistant.md` (*Operations*).
 
 ### C. Inspect a dump without restoring it
 
 ```sh
-docker run --rm -i postgres:16.8-alpine pg_restore --list < backups/recipes-<ts>.dump   # table of contents
-docker run --rm -i postgres:16.8-alpine pg_restore -f - < backups/recipes-<ts>.dump > dump.sql  # plain SQL
+docker run --rm -i postgres:16.16-alpine pg_restore --list < backups/recipes-<ts>.dump   # table of contents
+docker run --rm -i postgres:16.16-alpine pg_restore -f - < backups/recipes-<ts>.dump > dump.sql  # plain SQL
 ```
 
 Or download it straight from the Drive UI (`dockerhost-backups/db/daily/`)
@@ -195,7 +202,7 @@ and run `make restore-test F=<file>`.
   transparently — only `RCLONE_REMOTE` would change.
 - **`pg_dump -Fc`** over `pg_dumpall` SQL: compressed, `pg_restore` handles
   ordering and `--no-owner`, and it restores cleanly into the fresh DB the
-  Postgres image creates — no `pg_extract.sh` slicing (that script and
-  `docs/db-migration.md` remain for major-version upgrades).
+  Postgres image creates. Major-version upgrades use the same dumps
+  (`docs/db-migration.md`).
 - **`rclone copy` for media, not `sync`:** an empty or unmounted
   `mediafiles/` on a bad night must never delete images from the backup.

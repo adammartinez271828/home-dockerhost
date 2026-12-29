@@ -52,10 +52,6 @@ Then in a browser at <http://beszel.local>:
    URLs under Settings → Notifications (ntfy, Pushover, Discord, email, ...);
    none is configured yet, so alerts only show in the UI.
 
-Record the pulled image digests in the commented `# image: ...@sha256` lines in
-`docker-compose.yml` (`docker inspect --format '{{index .RepoDigests 0}}'
-con_beszel` / `con_beszel_agent`).
-
 ## Second system: the kitchen kiosk
 
 `kitchen-kiosk` (Pi 4, Wi-Fi, no Docker) runs the native `beszel-agent` .deb,
@@ -88,7 +84,7 @@ and `AGENT_SHA256` in that script too and re-run the installer.
 ## Upgrading
 
 Bump both `image:` tags together (hub and agent are released in lockstep),
-keep the previous digest in the `# current image` comment, `make up`. Then
+record the digests being replaced in the `# previous image (<version>)` comments, `make up`. Then
 bump `AGENT_VERSION`/`AGENT_SHA256` in `kiosk/install-beszel-agent.sh` and
 `make kiosk-beszel-install` so the kiosk agent stays in step. Release
 notes: <https://github.com/henrygd/beszel/releases>.

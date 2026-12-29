@@ -162,6 +162,10 @@ Three explicit edits (no auto-discovery):
    then `make caddy-reload`.
 3. **`mdns-aliases/aliases`** — add `<name>.local`, then `make mdns-restart`.
 
+Where they apply, also: a committed `env.d/<name>.env.example` for its settings, a
+`.gitignore` entry for its bind-mounted data, a row in the *Services* table above, and
+`scripts/db-backup.sh` if its data should be backed up.
+
 ## Repo layout
 
 | Path | What it is |
@@ -183,11 +187,12 @@ Three explicit edits (no auto-discovery):
 | `scripts/backup-setup-rclone.sh` | one-time creation of the `gdrive-backup` rclone remote (needs your own Google OAuth client via `GDRIVE_CLIENT_ID`/`GDRIVE_CLIENT_SECRET` — see `docs/backup-restore.md`) |
 | `cloud-backup/` | systemd service + timer for the nightly backup (`make backup-install`) |
 | `docs/backup-restore.md` | backup & restore runbook |
-| `scripts/pg_extract.sh` | slice one DB out of a `pg_dumpall` dump |
 | `docs/db-migration.md` | Postgres major-version upgrade runbook |
 | `docs/beszel.md`, `docs/home-assistant.md` | setup and operations for those services |
-| `docs/kiosk-*.md` | write-ups of two kiosk problems: a silent Wi-Fi failure and an overnight CPU spin |
+| `docs/kiosk-history.md`, `docs/kinboard-history.md` | dated notes on past incidents and upgrades |
+| `docs/kiosk-overnight-cpu-spin.md`, `docs/kiosk-wifi-silent-link-death.md` | full write-ups of two kiosk problems |
 | `CLAUDE.md` | guidance for Claude Code in this repo |
+| `.claude/settings.json` | shared Claude Code permission rules: no edits to the Kinboard submodule, ask before a live restore or a hook bypass |
 | `.claude/skills/add-recipe/` | Claude Code skill that imports recipes into Tandoor |
 
 ## Notes
@@ -201,7 +206,7 @@ Three explicit edits (no auto-discovery):
   appear as placeholders (`HomeWiFi`, `<router-bssid>`), and household notes live
   in a separate private repo, checked out at the gitignored `private/`. Nothing
   here needs it to run.
-- Pi-hole and nginx-proxy-manager previously lived here (superseded by NextDNS +
-  Caddy); recover from git history if needed.
-- Before upgrading an image, the prior digest is kept as a commented
-  `# image: <sha>  # current image` line above the live `image:` for rollback.
+- Pi-hole, nginx-proxy-manager and dashy previously lived here (the first two
+  superseded by NextDNS + Caddy); recover from git history if needed.
+- When an image is upgraded, the digest it replaces is kept for rollback in a
+  `# image: <name>@sha256:<digest>  # previous image (<version>)` comment under the live `image:`.

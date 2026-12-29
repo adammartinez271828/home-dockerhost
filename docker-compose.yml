@@ -6,7 +6,7 @@ services:
   caddy:
     container_name: con_caddy
     image: caddy:2.11.9-alpine
-    # image: caddy@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f  # current image
+    # image: caddy@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f  # previous image (2.11.7)
     restart: unless-stopped
     mem_limit: 128m
     mem_reservation: 32m
@@ -29,7 +29,7 @@ services:
   db_recipes:
     container_name: con_db_recipes
     image: postgres:16.16-alpine
-    # image: postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea  # current image
+    # image: postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea  # previous image (16.15)
     restart: unless-stopped
     mem_limit: 512m
     mem_reservation: 128m
@@ -54,7 +54,7 @@ services:
   web_recipes:
     container_name: con_web_recipes
     image: vabene1111/recipes:2.7.10
-    # image: vabene1111/recipes@sha256:93dbc69a4a6843ea8637cb0e827835687a5b4b79b652074e8eb207efedc9c5a0  # current image (2.7.8; rollback may need backups/recipes-20261220-144754.dump restored --live)
+    # image: vabene1111/recipes@sha256:93dbc69a4a6843ea8637cb0e827835687a5b4b79b652074e8eb207efedc9c5a0  # previous image (2.7.8; rollback may need backups/recipes-20261220-144754.dump restored --live)
     # pre-2.x rollback (needs the matching pre-upgrade DB dump restored, see docs/backup-restore.md):
     # image: vabene1111/recipes@sha256:e61e3280ed3fb15566230628d82cdbe9bcb68d62cac4500fda431ca8afd045a8  # 1.5.33
     restart: unless-stopped
@@ -79,7 +79,7 @@ services:
   smokeping:
     container_name: con_smokeping
     image: lscr.io/linuxserver/smokeping:2.9.0-r0-ls195
-    # image: lscr.io/linuxserver/smokeping@sha256:6d558c921bb622b4522e5e8aadde452efe3c764acf756208c3a25adc9f2ad369  # current image
+    # image: lscr.io/linuxserver/smokeping@sha256:6d558c921bb622b4522e5e8aadde452efe3c764acf756208c3a25adc9f2ad369  # previous image (2.9.0-r0-ls192)
     restart: unless-stopped
     mem_limit: 128m
     mem_reservation: 32m
@@ -97,7 +97,7 @@ services:
   speedtest:
     container_name: con_speedtest
     image: lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls189
-    # image: lscr.io/linuxserver/speedtest-tracker@sha256:132d35a355474be17822e2ff3df4866407187ca978a768935fea06f52ae24493  # current image
+    # image: lscr.io/linuxserver/speedtest-tracker@sha256:132d35a355474be17822e2ff3df4866407187ca978a768935fea06f52ae24493  # previous image (v1.15.1-ls183)
     restart: unless-stopped
     mem_limit: 256m
     mem_reservation: 64m
@@ -115,7 +115,7 @@ services:
   beszel:
     container_name: con_beszel
     image: henrygd/beszel:0.21.2
-    # image: henrygd/beszel@sha256:6b39a8b64f9b15d00a25e7683e31a93c46161182a54f62713525107064e10599  # current image
+    # image: henrygd/beszel@sha256:6b39a8b64f9b15d00a25e7683e31a93c46161182a54f62713525107064e10599  # previous image (0.21.0)
     restart: unless-stopped
     mem_limit: 256m
     mem_reservation: 64m
@@ -134,7 +134,7 @@ services:
   beszel_agent:
     container_name: con_beszel_agent
     image: henrygd/beszel-agent:0.21.2
-    # image: henrygd/beszel-agent@sha256:f27b1aa2c68404bc5b9e1a2ab36653bd9b4ee14f6299862f09cd5051a4134767  # current image
+    # image: henrygd/beszel-agent@sha256:f27b1aa2c68404bc5b9e1a2ab36653bd9b4ee14f6299862f09cd5051a4134767  # previous image (0.21.0)
     restart: unless-stopped
     network_mode: host
     mem_limit: 128m
@@ -176,7 +176,6 @@ services:
   homeassistant:
     container_name: con_homeassistant
     image: ghcr.io/home-assistant/home-assistant:2026.12.3
-    # image: ghcr.io/home-assistant/home-assistant@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae  # current image
     restart: unless-stopped
     network_mode: host
     mem_limit: 1g

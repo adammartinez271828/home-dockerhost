@@ -3,14 +3,14 @@
 Investigated 2026-09-24 on `kitchen-kiosk` (Pi 4, Cage 0.3.1 / wlroots 0.20.2,
 Chromium 153.0.8010.52). Times are EDT unless marked UTC.
 
-**Status:** fix A (section 6) applied and deployed 2026-09-24 in `kiosk/kinboard-kiosk` (uncommitted at first). Verified with the E2 reproduction: restart inside a forced off window gave no Chromium process and 0.0% of one core for 30 s (was 105%); `S=on` at 13:53:31 had renderers up by 13:53:35.
+**Status:** fix A (section 6) applied and deployed 2026-09-24 in `kiosk/kinboard-kiosk`. Verified with the E2 reproduction: restart inside a forced off window gave no Chromium process and 0.0% of one core for 30 s (was 105%); `S=on` at 13:53:31 had renderers up by 13:53:35.
 
 ## 1. Summary
 
 - **What spins:** the Chromium **browser process main thread** and **Cage's main thread**, about 56% + 49% of one core (≈105% of a core, which Beszel shows as 25% of four cores). They ping-pong a `wl_display.sync` round trip about 6,600 times a second over the Wayland socket.
 - **Why:** the wrapper runs `kinboard-kiosk-screen auto` *before* `exec chromium`. Inside the 23:00–06:00 window that disables the output, and wlroots then withdraws the `wl_output` global. Chromium's Wayland init runs `while (!WlGlobalsReady()) RoundTripQueue();`, which never waits on anything, so it spins until an output appears.
 - **Start and stop:** it starts whenever Chromium starts with the output disabled, whatever restarted cage (nightly timer, `systemctl restart`, crash-style `Restart=always`) and whatever the page is (`about:blank` too). It stops the moment the output is enabled (06:00). Turning the output off on an already-running browser does not trigger it.
-- **Fix (proposed, not applied):** don't start Chromium while the output is off. Either make the wrapper wait for the output before `exec chromium` (recommended), or start Chromium with the output on and apply the schedule afterwards (prototyped: 2.2%).
+- **Fix (the first option was applied, see Status):** don't start Chromium while the output is off. Either make the wrapper wait for the output before `exec chromium` (recommended), or start Chromium with the output on and apply the schedule afterwards (prototyped: 2.2%).
 
 ## 2. Timeline of observations
 
@@ -225,7 +225,7 @@ Sep 20 03:31:01  Sep 21 03:32:14  Sep 22 03:30:24  Sep 23 03:31:43  Sep 24 03:34
 | Load from other processes on the kiosk | Beszel 25% ≈ the measured 105% of one core for cage+browser alone. Load average at baseline was 0.00–0.04. |
 | Chromium stuck retrying the network (Kinboard unreachable at 03:30) | No utility/network process exists during the spin. The syscalls are only on the Wayland socket. `about:blank` spins too. |
 
-## 6. Proposed fixes (not applied)
+## 6. Fixes considered (A applied, B to D not)
 
 All touch the tracked `kiosk/` files and deploy with `make kiosk-install`. Each
 removes the "Chromium starts with no output" condition, and each should be
