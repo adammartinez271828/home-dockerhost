@@ -77,9 +77,10 @@ there. That changes services the household is using, so do it only when the user
   compose project, run from the submodule `kinboard/upstream`.
 - **Kinboard's submodule and image tag move together.** After a pull that moves the submodule,
   run `git submodule update --init`.
-- **Rollback digests.** When bumping an image, record the digest of the version being
-  replaced in the commented `# image: ...@sha256:...  # current image` line next to the live
-  `image:` line. "Current" there means current before the bump.
+- **Rollback digests.** When bumping an image, record the digest and version being replaced
+  in the comment under the live `image:` line:
+  `# image: <name>@sha256:<digest>  # previous image (<version>)`. Get the digest on the Pi,
+  before the bump, with `docker images --digests`.
 - **Beszel versions move in step:** both image tags in `docker-compose.yml` plus
   `AGENT_VERSION` and `AGENT_SHA256` in `kiosk/install-beszel-agent.sh`.
 - **Secrets** go in `env.d/<name>.env` (gitignored). Document new settings in the committed

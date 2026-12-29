@@ -181,7 +181,8 @@ finish.
 - Config edit: change `homeassistant/configuration.yaml`, `make ha-check`,
   then `docker compose restart homeassistant`. HTTP/proxy settings are not
   in that file; see "Why host networking" above.
-- Upgrade: record the current digest as the commented `# image:` line, bump
+- Upgrade: record the digest being replaced in a `# previous image (<version>)`
+  comment under the live `image:` line, bump
   the tag, `make up`. Take an HA backup first (Settings → System → Backups →
   Back up now); HA migrates its database forward on upgrade.
 - Logs: `make logs S=homeassistant`. Beszel shows the container's health.

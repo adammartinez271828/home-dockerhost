@@ -207,5 +207,5 @@ Where they apply, also: a committed `env.d/<name>.env.example` for its settings,
   here needs it to run.
 - Pi-hole, nginx-proxy-manager and dashy previously lived here (the first two
   superseded by NextDNS + Caddy); recover from git history if needed.
-- Before upgrading an image, the prior digest is kept as a commented
-  `# image: <sha>  # current image` line next to the live `image:` for rollback.
+- When an image is upgraded, the digest it replaces is kept for rollback in a
+  `# image: <name>@sha256:<digest>  # previous image (<version>)` comment under the live `image:`.
