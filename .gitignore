@@ -3,6 +3,10 @@
 env.d/*.env
 !env.d/*.env.example
 
+# Claude Code: per-machine settings and notes
+.claude/settings.local.json
+CLAUDE.local.md
+
 # private notes: a separate, private git repo checked out here (see CLAUDE.md)
 /private/
 
