@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-commit checks for home-dockerhost. Enable with: make hooks-install
+# Pre-commit checks for home-dockerhost. Enable with: make dev-setup
 #
 # Each check is gated on its tooling actually being present, so a checkout
 # without shellcheck or the Docker Compose plugin (e.g. a dev laptop) is
@@ -39,7 +39,7 @@ fi
 
 # --- shellcheck: lint the shell scripts (and this hook) ---
 if command -v shellcheck >/dev/null 2>&1; then
-	if shellcheck scripts/*.sh mdns-aliases/*.sh kiosk/*.sh kiosk/kinboard-kiosk kiosk/kinboard-kiosk-screen .githooks/pre-commit .githooks/commit-msg; then
+	if shellcheck scripts/*.sh mdns-aliases/*.sh kiosk/*.sh kiosk/kinboard-kiosk kiosk/kinboard-kiosk-screen kiosk/kinboard-kiosk-net kiosk/kinboard-kiosk-crash kiosk/kinboard-kiosk-stale-chromium .githooks/pre-commit .githooks/commit-msg; then
 		echo "pre-commit: shellcheck OK"
 	else
 		echo "pre-commit: shellcheck FAILED" >&2
