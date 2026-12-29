@@ -192,6 +192,7 @@ Where they apply, also: a committed `env.d/<name>.env.example` for its settings,
 | `docs/kiosk-history.md`, `docs/kinboard-history.md` | dated notes on past incidents and upgrades |
 | `docs/kiosk-overnight-cpu-spin.md`, `docs/kiosk-wifi-silent-link-death.md` | full write-ups of two kiosk problems |
 | `CLAUDE.md` | guidance for Claude Code in this repo |
+| `.claude/settings.json` | shared Claude Code permission rules: no edits to the Kinboard submodule, ask before a live restore or a hook bypass |
 | `.claude/skills/add-recipe/` | Claude Code skill that imports recipes into Tandoor |
 
 ## Notes

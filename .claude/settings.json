@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(/kinboard/upstream/**)"
+    ],
+    "ask": [
+      "Bash(*db-restore.sh*--live*)",
+      "Bash(git commit*--no-verify*)",
+      "Bash(git -C * commit*--no-verify*)"
+    ]
+  }
+}

@@ -108,7 +108,8 @@ there. That changes services the household is using, so do it only when the user
 - **Stage with `git add -A` or commit with `-a`.** A clone whose submodule checkout is behind
   shows `kinboard/upstream` as modified, and committing that moves Kinboard's pin backwards.
 - **Edit files inside `kinboard/upstream`.** It is upstream's code. Host changes go in
-  `kinboard/docker-compose.override.yml`.
+  `kinboard/docker-compose.override.yml`. `.claude/settings.json` denies such edits, which
+  includes Kinboard's `.env` in there: the user edits that by hand.
 - **Test a restore against the live database.** `make restore-test` uses a throwaway
   container. `scripts/db-restore.sh --live` replaces the household's data.
 - **Bump Tandoor (`web_recipes`) without `make backup-db` first.** Its migrations are
