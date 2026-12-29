@@ -25,56 +25,61 @@ for arg in "$@"; do
 done
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for f in kinboard-kiosk kinboard-kiosk-zoom kinboard-kiosk-screen kinboard-kiosk-screen.service kinboard-kiosk-screen.timer \
-	kinboard-kiosk-net kinboard-kiosk-net.service kinboard-kiosk-net.timer \
-	kinboard-kiosk-restart.service kinboard-kiosk-restart.timer kinboard-kiosk-stale-chromium \
-	kinboard-kiosk-crash kinboard-kiosk-crash.path kinboard-kiosk-crash.service \
-	logrotate-kinboard-kiosk-net apt.conf.d-kinboard-kiosk \
-	cage@.service pam.d-cage kinboard-kiosk.defaults.example chromium-policy.json; do
-	[ -f "$here/$f" ] || { echo "missing $here/$f" >&2; exit 1; }
+# Every file this script deploys: source in kiosk/, destination on the kiosk,
+# mode (all root:root). To deploy a new file, add a line here; a new unit also
+# needs an "enable" line near the end.
+files=(
+	"kinboard-kiosk                 /usr/local/bin/kinboard-kiosk                         755"
+	"kinboard-kiosk-zoom            /usr/local/bin/kinboard-kiosk-zoom                    755"
+	"kinboard-kiosk-screen          /usr/local/bin/kinboard-kiosk-screen                  755"
+	"kinboard-kiosk-screen.service  /etc/systemd/system/kinboard-kiosk-screen.service     644"
+	"kinboard-kiosk-screen.timer    /etc/systemd/system/kinboard-kiosk-screen.timer       644"
+	"kinboard-kiosk-net             /usr/local/bin/kinboard-kiosk-net                     755"
+	"kinboard-kiosk-net.service     /etc/systemd/system/kinboard-kiosk-net.service        644"
+	"kinboard-kiosk-net.timer       /etc/systemd/system/kinboard-kiosk-net.timer          644"
+	"kinboard-kiosk-restart.service /etc/systemd/system/kinboard-kiosk-restart.service    644"
+	"kinboard-kiosk-restart.timer   /etc/systemd/system/kinboard-kiosk-restart.timer      644"
+	"kinboard-kiosk-stale-chromium  /usr/local/bin/kinboard-kiosk-stale-chromium          755"
+	"kinboard-kiosk-crash           /usr/local/bin/kinboard-kiosk-crash                   755"
+	"kinboard-kiosk-crash.path      /etc/systemd/system/kinboard-kiosk-crash.path         644"
+	"kinboard-kiosk-crash.service   /etc/systemd/system/kinboard-kiosk-crash.service      644"
+	"logrotate-kinboard-kiosk-net   /etc/logrotate.d/kinboard-kiosk-net                   644"
+	"apt.conf.d-kinboard-kiosk      /etc/apt/apt.conf.d/52kinboard-kiosk                  644"
+	"cage@.service                  /etc/systemd/system/cage@.service                     644"
+	"pam.d-cage                     /etc/pam.d/cage                                       644"
+	"chromium-policy.json           /etc/chromium/policies/managed/kinboard-kiosk.json    644"
+)
+
+# Copied too, but installed only if the kiosk has no settings file yet (below).
+sources=("$here/kinboard-kiosk.defaults.example")
+install_cmds=""
+for entry in "${files[@]}"; do
+	read -r src dest mode <<<"$entry"
+	sources+=("$here/$src")
+	# \$t is expanded on the kiosk, where it is the temp dir.
+	install_cmds+="sudo -n install -m $mode -o root -g root \"\$t/$src\" $dest"$'\n\t'
 done
-sh -n "$here/kinboard-kiosk" "$here/kinboard-kiosk-screen" "$here/kinboard-kiosk-net" "$here/kinboard-kiosk-stale-chromium" \
-	"$here/kinboard-kiosk-crash"
+for f in "${sources[@]}"; do
+	[ -f "$f" ] || { echo "missing $f" >&2; exit 1; }
+	# kinboard-kiosk-zoom is Python, so check only what declares itself sh.
+	if [ "$(head -n 1 "$f")" = '#!/bin/sh' ]; then sh -n "$f"; fi
+done
 
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=10)
 tmp="$(ssh "${ssh_opts[@]}" "$KIOSK_HOST" 'mktemp -d /tmp/kinboard-kiosk.XXXXXX')"
 trap 'ssh "${ssh_opts[@]}" "$KIOSK_HOST" "rm -rf \"$tmp\"" || true' EXIT
 
 echo "==> copying files to $KIOSK_HOST:$tmp"
-scp -q "${ssh_opts[@]}" "$here/kinboard-kiosk" "$here/kinboard-kiosk-zoom" "$here/kinboard-kiosk-screen" \
-	"$here/kinboard-kiosk-screen.service" "$here/kinboard-kiosk-screen.timer" "$here/cage@.service" \
-	"$here/kinboard-kiosk-net" "$here/kinboard-kiosk-net.service" "$here/kinboard-kiosk-net.timer" \
-	"$here/kinboard-kiosk-restart.service" "$here/kinboard-kiosk-restart.timer" "$here/kinboard-kiosk-stale-chromium" \
-	"$here/kinboard-kiosk-crash" "$here/kinboard-kiosk-crash.path" "$here/kinboard-kiosk-crash.service" \
-	"$here/logrotate-kinboard-kiosk-net" "$here/apt.conf.d-kinboard-kiosk" \
-	"$here/pam.d-cage" "$here/kinboard-kiosk.defaults.example" "$here/chromium-policy.json" "$KIOSK_HOST:$tmp/"
+scp -q "${ssh_opts[@]}" "${sources[@]}" "$KIOSK_HOST:$tmp/"
 
 echo "==> installing (sudo on the kiosk)"
 # shellcheck disable=SC2029  # $tmp/$UNIT/$restart are meant to expand here
 ssh "${ssh_opts[@]}" "$KIOSK_HOST" "set -eu; t='$tmp'; u='$UNIT'; r='$restart'
-	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk\" /usr/local/bin/kinboard-kiosk
-	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk-zoom\" /usr/local/bin/kinboard-kiosk-zoom
-	sudo -n install -m 644 -o root -g root \"\$t/cage@.service\" /etc/systemd/system/cage@.service
-	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk-screen\" /usr/local/bin/kinboard-kiosk-screen
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-screen.service\" /etc/systemd/system/kinboard-kiosk-screen.service
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-screen.timer\" /etc/systemd/system/kinboard-kiosk-screen.timer
-	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk-net\" /usr/local/bin/kinboard-kiosk-net
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-net.service\" /etc/systemd/system/kinboard-kiosk-net.service
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-net.timer\" /etc/systemd/system/kinboard-kiosk-net.timer
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-restart.service\" /etc/systemd/system/kinboard-kiosk-restart.service
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-restart.timer\" /etc/systemd/system/kinboard-kiosk-restart.timer
-	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk-stale-chromium\" /usr/local/bin/kinboard-kiosk-stale-chromium
-	sudo -n install -m 755 -o root -g root \"\$t/kinboard-kiosk-crash\" /usr/local/bin/kinboard-kiosk-crash
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-crash.path\" /etc/systemd/system/kinboard-kiosk-crash.path
-	sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk-crash.service\" /etc/systemd/system/kinboard-kiosk-crash.service
-	sudo -n install -m 644 -o root -g root \"\$t/logrotate-kinboard-kiosk-net\" /etc/logrotate.d/kinboard-kiosk-net
-	sudo -n install -m 644 -o root -g root \"\$t/apt.conf.d-kinboard-kiosk\" /etc/apt/apt.conf.d/52kinboard-kiosk
+	sudo -n install -d -m 755 -o root -g root /etc/chromium/policies/managed
+	$install_cmds
 	sudo -n touch /var/log/kinboard-kiosk-net.log /var/log/kinboard-kiosk-crash.log
 	sudo -n chmod 644 /var/log/kinboard-kiosk-crash.log
 	sudo -n chmod 644 /var/log/kinboard-kiosk-net.log
-	sudo -n install -m 644 -o root -g root \"\$t/pam.d-cage\" /etc/pam.d/cage
-	sudo -n install -d -m 755 -o root -g root /etc/chromium/policies/managed
-	sudo -n install -m 644 -o root -g root \"\$t/chromium-policy.json\" /etc/chromium/policies/managed/kinboard-kiosk.json
 	if [ ! -e /etc/default/kinboard-kiosk ]; then
 		sudo -n install -m 644 -o root -g root \"\$t/kinboard-kiosk.defaults.example\" /etc/default/kinboard-kiosk
 		echo 'created /etc/default/kinboard-kiosk from the example'

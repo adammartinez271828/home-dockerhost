@@ -14,10 +14,9 @@ script and knob; read the section for the part you are changing. Past failures a
   existing kiosk gets it only if `install.sh` appends it. That code cuts blocks out of the
   example file by their header comments, and the crash block runs to the end of the file. A
   new block at the end therefore needs its own append step and an end marker for the crash one.
-- **A new file must be added to `install.sh` in three places:** the existence check, the
-  `scp` list and the `sudo install` lines. Units also need an `enable` line. Shell scripts
-  also go in the `sh -n` line there and the `shellcheck` line in `.githooks/pre-commit`.
-  Then add the file to the table in `kiosk/README.md`.
+- **A new file needs one line in the `files` table in `install.sh`** (source, destination,
+  mode). Units also need an `enable` line there. Add a shell script to the `shellcheck` line
+  in `.githooks/pre-commit`, and every new file to the table in `kiosk/README.md`.
 - **`KIOSK_MODE`, `KIOSK_SCALE` and `KIOSK_ZOOM` change together.** See *1080p and page zoom*
   in `kiosk/README.md`.
 - **Chromium must not start while the output is off.** It busy-loops and holds a core until
