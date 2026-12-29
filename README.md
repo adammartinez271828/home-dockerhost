@@ -162,6 +162,10 @@ Three explicit edits (no auto-discovery):
    then `make caddy-reload`.
 3. **`mdns-aliases/aliases`** — add `<name>.local`, then `make mdns-restart`.
 
+Where they apply, also: a committed `env.d/<name>.env.example` for its settings, a
+`.gitignore` entry for its bind-mounted data, a row in the *Services* table above, and
+`scripts/db-backup.sh` if its data should be backed up.
+
 ## Repo layout
 
 | Path | What it is |

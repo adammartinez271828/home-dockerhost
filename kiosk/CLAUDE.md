@@ -6,10 +6,13 @@ script, knob and past failure; read the section for the part you are changing.
 
 - **Edit here, then `make kiosk-install` from a dev clone.** Do not edit the installed copies
   on the kiosk: the next install overwrites them. `R=1` also restarts the display, which a
-  changed wrapper, zoom script, `cage@.service` or Chromium policy needs.
+  changed wrapper, zoom script, screen script or its units, `cage@.service` or Chromium
+  policy needs.
 - **`/etc/default/kinboard-kiosk` is the exception.** It holds the live settings and the
   installer keeps it. Document a new setting in `kinboard-kiosk.defaults.example`; an
-  existing kiosk gets it only if `install.sh` appends it.
+  existing kiosk gets it only if `install.sh` appends it. That code cuts blocks out of the
+  example file by their header comments, and the crash block runs to the end of the file. A
+  new block at the end therefore needs its own append step and an end marker for the crash one.
 - **A new file must be added to `install.sh` in three places:** the existence check, the
   `scp` list and the `sudo install` lines. Units also need an `enable` line. Shell scripts
   also go in the `sh -n` line there and the `shellcheck` line in `.githooks/pre-commit`.

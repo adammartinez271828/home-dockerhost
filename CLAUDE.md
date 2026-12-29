@@ -62,7 +62,7 @@ there. That changes services the household is using, so do it only when the user
 ## Conventions
 
 - **Adding a service** takes three edits: the container, the Caddy block and the mDNS alias.
-  Follow *Adding a service* in `README.md`.
+  Follow *Adding a service* in `README.md`, which also lists the supporting files.
 - **Only Caddy publishes a host port.** Containers are named `con_*`, share the network
   `network_landockernet`, and are reached through Caddy by `Host:` header. Accepted
   exceptions: Home Assistant and the Beszel agent use the host's network (so Home
@@ -118,4 +118,4 @@ there. That changes services the household is using, so do it only when the user
 - **Run `scripts/setup.sh` on a host that is already set up.** It is the one-time root
   bootstrap: it upgrades packages and edits the kernel command line.
 - **Bypass the hooks with `--no-verify`.** They are what keeps private values out of a
-  public repo.
+  public repo. The bypass mentioned in `README.md` and the hook's output is for the user.
