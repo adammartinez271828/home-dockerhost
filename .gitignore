@@ -17,6 +17,7 @@ etc-pihole
 mediafiles
 postgresql
 postgresql.bak
+postgresql.new
 backups
 dashy_conf.yml
 # SmokePing/Speedtest runtime data (RRDs, SQLite, generated config). The

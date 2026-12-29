@@ -202,7 +202,7 @@ and run `make restore-test F=<file>`.
   transparently — only `RCLONE_REMOTE` would change.
 - **`pg_dump -Fc`** over `pg_dumpall` SQL: compressed, `pg_restore` handles
   ordering and `--no-owner`, and it restores cleanly into the fresh DB the
-  Postgres image creates — no `pg_extract.sh` slicing (that script and
-  `docs/db-migration.md` remain for major-version upgrades).
+  Postgres image creates. Major-version upgrades use the same dumps
+  (`docs/db-migration.md`).
 - **`rclone copy` for media, not `sync`:** an empty or unmounted
   `mediafiles/` on a bad night must never delete images from the backup.

@@ -187,7 +187,6 @@ Where they apply, also: a committed `env.d/<name>.env.example` for its settings,
 | `scripts/backup-setup-rclone.sh` | one-time creation of the `gdrive-backup` rclone remote (needs your own Google OAuth client via `GDRIVE_CLIENT_ID`/`GDRIVE_CLIENT_SECRET` — see `docs/backup-restore.md`) |
 | `cloud-backup/` | systemd service + timer for the nightly backup (`make backup-install`) |
 | `docs/backup-restore.md` | backup & restore runbook |
-| `scripts/pg_extract.sh` | slice one DB out of a `pg_dumpall` dump |
 | `docs/db-migration.md` | Postgres major-version upgrade runbook |
 | `docs/beszel.md`, `docs/home-assistant.md` | setup and operations for those services |
 | `docs/kiosk-history.md`, `docs/kinboard-history.md` | dated notes on past incidents and upgrades |
