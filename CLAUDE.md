@@ -54,7 +54,7 @@ there. That changes services the household is using, so do it only when the user
 | Beszel (monitoring hub and agents) | `docs/beszel.md` |
 | Home Assistant, or its proxy and network settings | `docs/home-assistant.md` |
 | Kinboard, its submodule, or its database | `kinboard/README.md` |
-| the kiosk | `kiosk/CLAUDE.md`, then the matching section of `kiosk/README.md` |
+| the kiosk | `kiosk/CLAUDE.md`, then the matching section of `kiosk/README.md`; for a fault, `docs/kiosk-history.md` |
 | backup or restore scripts, or any restore | `docs/backup-restore.md` |
 | a Postgres major-version upgrade | `docs/db-migration.md` |
 | recipes in Tandoor (adding or editing) | the `add-recipe` skill in `.claude/skills/add-recipe/` |

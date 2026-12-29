@@ -190,7 +190,8 @@ Where they apply, also: a committed `env.d/<name>.env.example` for its settings,
 | `scripts/pg_extract.sh` | slice one DB out of a `pg_dumpall` dump |
 | `docs/db-migration.md` | Postgres major-version upgrade runbook |
 | `docs/beszel.md`, `docs/home-assistant.md` | setup and operations for those services |
-| `docs/kiosk-*.md` | write-ups of two kiosk problems: a silent Wi-Fi failure and an overnight CPU spin |
+| `docs/kiosk-history.md`, `docs/kinboard-history.md` | dated notes on past incidents and upgrades |
+| `docs/kiosk-overnight-cpu-spin.md`, `docs/kiosk-wifi-silent-link-death.md` | full write-ups of two kiosk problems |
 | `CLAUDE.md` | guidance for Claude Code in this repo |
 | `.claude/skills/add-recipe/` | Claude Code skill that imports recipes into Tandoor |
 

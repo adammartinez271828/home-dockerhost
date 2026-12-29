@@ -302,7 +302,8 @@ reported `"manage_etc_hosts": true`.
 ### In the repo
 
 - `kiosk/README.md`: step 3 rewritten to write the cloud-init template
-  instead of `/etc/hosts`; new "Gotchas hit on 2026-09-19" section covering
+  instead of `/etc/hosts`; new "Gotchas hit on 2026-09-19" section (now in
+  `docs/kiosk-history.md`) covering
   both faults; new "Wi-Fi reachability watchdog" section; the unattended-upgrades
   blacklist noted in step 4.
 - New `kiosk/kinboard-kiosk-net`, `kinboard-kiosk-net.service`,

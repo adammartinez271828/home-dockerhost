@@ -2,7 +2,8 @@
 
 Files deployed to `kitchen-kiosk`, the Pi 4 behind the kitchen wall display. The host keeps
 no clone of this repo. `kiosk/README.md` is the build record and the reference for every
-script, knob and past failure; read the section for the part you are changing.
+script and knob; read the section for the part you are changing. Past failures are in
+`docs/kiosk-history.md`.
 
 - **Edit here, then `make kiosk-install` from a dev clone.** Do not edit the installed copies
   on the kiosk: the next install overwrites them. `R=1` also restarts the display, which a
