@@ -176,6 +176,36 @@ drops the load being tracked. To recover, choose **Run** on that machine's
 automation while it is still running: it skips the start check and waits for the
 finish.
 
+## Home maintenance
+
+Set up 2026-12-29. [Maintenance Supporter](https://github.com/iluebbe/maintenance_supporter),
+a community integration, tracks recurring house jobs, their history and spare
+parts. It adds a **Maintenance** page to HA's sidebar; add jobs and mark them
+done there. HA is the only record of the jobs; they are not copied into this repo.
+
+- Version: **2.129.1**, in `homeassistant/custom_components/maintenance_supporter/`
+  on dockerhost (gitignored; HACS is not used). `maintenance_supporter.zip`
+  SHA-256: `3e3cde6002ef670e26ceaa27157f43cab26caddc9f2ae9a02b1886955259fe70`.
+- Reminders go to one phone's `notify.mobile_app_*` service. Due-soon reminders
+  repeat weekly; quiet hours are 22:00-08:00. Tasks are re-checked every
+  5 minutes, so a new task's first reminder is not instant.
+- Its data is in `homeassistant/.storage/`.
+
+Install or upgrade, while both laundry machines are idle (HA restarts):
+
+1. Take an HA backup. Read the release notes for the versions in between.
+2. Download `maintenance_supporter.zip` from the GitHub release and compare its
+   SHA-256 with the digest shown there.
+3. Unpack it into a new, empty `custom_components/maintenance_supporter/`. The
+   zip has no top-level folder. Move an old version out of `custom_components/`
+   first.
+4. `docker compose restart homeassistant`, check the log, and update the version
+   and checksum above.
+
+Before upgrading HA itself, check that the integration supports the new version.
+To remove it: export its data from the Maintenance page, delete its entries under
+Settings → Devices & Services, delete the folder, restart HA.
+
 ## Operations
 
 - Config edit: change `homeassistant/configuration.yaml`, `make ha-check`,
