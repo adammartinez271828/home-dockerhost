@@ -186,8 +186,8 @@ done there. HA is the only record of the jobs; they are not copied into this rep
 - Version: **2.129.1**, in `homeassistant/custom_components/maintenance_supporter/`
   on dockerhost (gitignored; HACS is not used). `maintenance_supporter.zip`
   SHA-256: `3e3cde6002ef670e26ceaa27157f43cab26caddc9f2ae9a02b1886955259fe70`.
-- Reminders go to one phone's `notify.mobile_app_*` service. Due-soon reminders
-  repeat weekly; quiet hours are 22:00-08:00. Tasks are re-checked every
+- Reminders go to one phone's `notify.mobile_app_*` service. Due-soon and
+  overdue reminders repeat weekly; quiet hours are 22:00-08:00. Tasks are re-checked every
   5 minutes, so a new task's first reminder is not instant.
 - Its data is in `homeassistant/.storage/`.
 
