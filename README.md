@@ -66,8 +66,10 @@ host's network.
   (`beszel_agent`), with a second agent on the kiosk. Needs `env.d/beszel.env`.
   Setup in [`docs/beszel.md`](docs/beszel.md).
 - **homeassistant** — [Home Assistant](https://www.home-assistant.io), the
-  smart-home hub for lights, speakers and TV. Only `homeassistant/configuration.yaml`
-  is tracked. Setup in [`docs/home-assistant.md`](docs/home-assistant.md).
+  smart-home hub for lights, speakers and TV. It also tracks recurring home
+  maintenance, with phone reminders, through a community integration installed by
+  hand. Only `homeassistant/configuration.yaml` is tracked. Setup in
+  [`docs/home-assistant.md`](docs/home-assistant.md).
 - **kinboard** — [Kinboard](https://github.com/svenger87/tiedenwerk) (renamed
   Tiedenwerk upstream), a family calendar, meal and chore dashboard. It is a
   separate compose project, run from the git submodule `kinboard/upstream` with
