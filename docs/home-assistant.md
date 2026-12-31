@@ -78,6 +78,8 @@ All of these are local (no cloud account in HA):
 - **Shelly Plug US Gen4** x2 (washer 192.168.86.194, dryer 192.168.86.145):
   integration *Shelly*, not Matter. They only measure power; see "Laundry
   alerts" below.
+- **Konnected GDO blaQ** (garage door controller): integration *ESPHome*,
+  stock firmware. Details are in the private notes.
 
 Not connected: the two Honeywell thermostats (T4 Pro for the AC, an older
 touchscreen for the boiler) have no network connection. The EcoQube radon
