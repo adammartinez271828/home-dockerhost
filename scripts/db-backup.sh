@@ -82,7 +82,7 @@ finish() {
 trap finish EXIT
 
 # --- 1. dump -----------------------------------------------------------------
-docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null | grep -qx true \
+grep -qx true < <(docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null) \
 	|| die "container $DB_CONTAINER is not running"
 
 ts=$(date +%Y%m%d-%H%M%S)
@@ -108,7 +108,7 @@ log "wrote $BACKUP_DIR/$name ($size bytes)"
 # stack up first, then pg_restore --data-only, then re-enter those credentials.
 kb_name=""
 if [ "$DO_KINBOARD" = 1 ]; then
-	if docker inspect -f '{{.State.Running}}' "$KB_CONTAINER" 2>/dev/null | grep -qx true; then
+	if grep -qx true < <(docker inspect -f '{{.State.Running}}' "$KB_CONTAINER" 2>/dev/null); then
 		kb_name="kinboard-$ts.dump"
 		kb_part="$BACKUP_DIR/.$kb_name.part"
 		log "dumping postgres from $KB_CONTAINER"
@@ -160,7 +160,7 @@ log "verified remote copy ($rsize bytes)"
 
 # First dump of the month is also kept under db/monthly (server-side copy).
 month=${ts:0:6}
-if ! rclone lsf "$(rpath db/monthly)" 2>/dev/null | grep -q "^recipes-$month"; then
+if ! grep -q "^recipes-$month" < <(rclone lsf "$(rpath db/monthly)" 2>/dev/null); then
 	log "keeping $name as this month's long-term copy"
 	rclone copyto "$(rpath "db/daily/$name")" "$(rpath "db/monthly/$name")"
 fi

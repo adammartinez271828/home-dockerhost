@@ -90,7 +90,7 @@ if [ "$from_cloud" -eq 1 ]; then
 	fi
 	sub=''
 	for d in daily monthly; do
-		if rclone lsf "$(rpath "db/$d/$cloud_name")" 2>/dev/null | grep -qx "$cloud_name"; then sub=$d; break; fi
+		if grep -qx "$cloud_name" < <(rclone lsf "$(rpath "db/$d/$cloud_name")" 2>/dev/null); then sub=$d; break; fi
 	done
 	[ -n "$sub" ] || die "$cloud_name not found in db/daily or db/monthly on $REMOTE"
 	mkdir -p "$BACKUP_DIR/restore"
@@ -105,9 +105,10 @@ log "restoring $src ($(stat -c %s "$src") bytes)"
 # --- helpers ------------------------------------------------------------------
 db_image() {
 	if [ -n "${RESTORE_IMAGE:-}" ]; then printf '%s' "$RESTORE_IMAGE"; return; fi
-	sed -n '/^  db_recipes:/,/^  [a-z_]*:/p' docker-compose.yml | grep -m1 -E '^\s*image:' | awk '{print $2}'
+	sed -n '/^  db_recipes:/,/^  [a-z_]*:/p' docker-compose.yml \
+		| awk '$1 == "image:" && !found { print $2; found = 1 } END { exit !found }'
 }
-container_running() { docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null | grep -qx true; }
+container_running() { grep -qx true < <(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null); }
 wait_ready() { # wait_ready CONTAINER (freshly created from the official postgres image)
 	# The image's entrypoint first runs a temporary, socket-only server to create
 	# $PGDB, then restarts for real. pg_isready answers from that temporary server
@@ -115,7 +116,7 @@ wait_ready() { # wait_ready CONTAINER (freshly created from the official postgre
 	# "init process complete" line — on a fast host the race is otherwise lost.
 	local _i
 	for _i in $(seq 1 60); do
-		if docker logs "$1" 2>&1 | grep -q 'PostgreSQL init process complete' \
+		if grep -q 'PostgreSQL init process complete' < <(docker logs "$1" 2>&1) \
 			&& docker exec "$1" pg_isready -q -U "$PGUSER" -d "$PGDB" 2>/dev/null; then return 0; fi
 		sleep 1
 	done
